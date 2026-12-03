@@ -24,8 +24,8 @@ const GAME = {
   name: "Ad Free Blocks",
   title: ["BLO","CKS"],
   icon: "🟨",
-  version: "2.0",
-  changelog: [["2.0","A new way to play: the board fills the screen and each shape drops straight down where you tap. Full rows clear and everything above falls."],
+  version: "2.1",
+  changelog: [["2.1","A brighter look: glossy jewel pieces on a deep board, sparkles when rows clear, combo calls, and sound (tap the speaker to mute)."],["2.0","A new way to play: the board fills the screen and each shape drops straight down where you tap. Full rows clear and everything above falls."],
     ["1.0","First release: Classic, Quick, Big and Master boards, a Daily, line streaks."]],
   blurb: "Tap a column and the shape drops in. Fill a row to clear it.",
   timer: false,
@@ -123,7 +123,8 @@ const GAME = {
     if(this.aim == null) return;
     const s = this.st, n = s.n, sh = BK_BYKEY[s.queue[0]], y = this.landing(s.board, n, sh, this.aim);
     if(y < 0) return;
-    const b = s.board.slice(); sh.cells.forEach(([dx,dy])=>{ const i = (y+dy)*n + this.aim+dx; this.cells[i].classList.add("ghost"); b[i] = 9; });
+    const b = s.board.slice(), gc = getComputedStyle(this.board).getPropertyValue("--bk-"+sh.fam).trim();
+    sh.cells.forEach(([dx,dy])=>{ const i = (y+dy)*n + this.aim+dx; this.cells[i].classList.add("ghost"); this.cells[i].style.setProperty("--gc", gc); b[i] = 9; });
     for(let r=0;r<n;r++){ let f = true; for(let c=0;c<n;c++) if(!b[r*n+c]){ f = false; break; } if(f) for(let c=0;c<n;c++) this.cells[r*n+c].classList.add("clearing"); }
   },
   colAt(clientX){ const s = this.st, sh = BK_BYKEY[s.queue[0]], r = this.board.getBoundingClientRect(), cs = r.width/s.n, w = this.width(sh);
@@ -145,33 +146,43 @@ const GAME = {
   rotateCur(){ if(UL.paused() || this.ending) return; const s = this.st; s.queue[0] = this.rotate(BK_BYKEY[s.queue[0]]).key; UL.buzz("tap"); this.paintQueue(); this.paintAim(); UL.pop(this.tray.querySelector(".now .bk-piece")); UL.save(); },
   hold(){ if(UL.paused() || this.ending) return; const s = this.st, k = s.queue[0];
     if(s.hold){ s.queue[0] = s.hold; } else { s.queue.shift(); this.refill(s); } s.hold = k; UL.buzz("tap"); this.paintQueue(); this.paintAim(); UL.save(); this.checkEnd(); },
-  /* drop the current shape into column x, with a short fall */
+  /* drop the current shape into column x: it falls, lands with a bounce, and full rows burst into sparkles */
   play(x){
     if(UL.paused() || this.ending) return false;
-    const s = this.st, key = s.queue[0], sh = BK_BYKEY[key];
+    const s = this.st, key = s.queue[0], sh = BK_BYKEY[key], prev = s.board.slice(), n = s.n;
     const res = this.drop(s, x);
     if(!res){ UL.shake(this.board); UL.buzz("err"); this.paintAim(); return false; }
     UL.addScore(res.points);
-    // the fall: a copy of the shape slides down from the top to where it landed (transform only, under 250ms)
-    const anchor = this.cells[res.y*s.n + x], cw = anchor.offsetWidth, step = (this.cells[1].offsetLeft - this.cells[0].offsetLeft) || cw;
+    const css = getComputedStyle(this.board), col = f => css.getPropertyValue("--bk-"+f).trim();
+    const anchor = this.cells[res.y*n + x], cw = anchor.offsetWidth, step = (this.cells[1].offsetLeft - this.cells[0].offsetLeft) || cw;
     const fall = this.piece(key); fall.classList.add("bk-fall"); fall.style.setProperty("--cs", cw+"px"); fall.style.gap = (step - cw)+"px";
     fall.style.left = anchor.offsetLeft+"px"; fall.style.top = anchor.offsetTop+"px"; fall.style.setProperty("--from", (-(res.y + this.height(sh))*step)+"px");
-    fall.style.animationDuration = Math.min(240, 90 + res.y*18)+"ms"; this.board.appendChild(fall);
-    const done = () => { fall.remove(); this.paintBoard();
-      if(!res.lines) res.placed.forEach(i=>UL.pop(this.cells[i]));
-      this.cells.forEach(c=>c.classList.remove("bk-gone"));
-    };
-    if(res.lines){                                     // flash the full rows before they clear
-      const before = this.cells; res.rows.forEach(r=>{ for(let c=0;c<s.n;c++){ const cell = before[r*s.n+c]; cell.className = "bk-cell on f"+sh.fam+" bk-gone"; } });
-      UL.sweep(res.rows.flatMap(r=>[...Array(s.n).keys()].map(c=>before[r*s.n+c])), Math.min(18, 200/(res.rows.length*s.n)));
-      const mid = before[res.rows[0]*s.n + Math.floor(s.n/2)];
-      const tier = (res.streak >= 5 || res.lines >= 4 || res.empty) ? 4 : res.lines >= 3 ? 3 : res.lines === 2 ? 2 : 1;
-      UL.praise(mid, tier);
-    }
-    setTimeout(done, res.lines ? 240 : Math.min(240, 90 + res.y*18));
-    UL.buzz(res.lines ? "act" : "tap");
+    const fallMs = Math.min(240, 90 + res.y*18); fall.style.animationDuration = fallMs+"ms"; this.board.appendChild(fall);
+    this.cells.forEach(c=>c.classList.remove("ghost","clearing"));
     this.paintQueue(); this.hud(); UL.save();
-    setTimeout(()=>this.checkEnd(), res.lines ? 260 : 120);
+    setTimeout(()=>{
+      fall.remove(); UL.sfx("place"); if(navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} }
+      if(!res.lines){ this.paintBoard(); res.placed.forEach(i=>{ const c = this.cells[i]; c.classList.remove("bk-land"); void c.offsetWidth; c.classList.add("bk-land"); });
+        setTimeout(()=>this.checkEnd(), 60); return; }
+      // show the full rows as they were, flash them white, burst each square in its own colour, then clear
+      const full = prev.slice(); res.placed.forEach(i=>full[i] = sh.fam+1);
+      this.cells.forEach((c, i)=>{ const v = full[i]; c.className = "bk-cell"+(v ? " on f"+(v-1) : ""); });
+      const rowCells = res.rows.flatMap(r=>[...Array(n).keys()].map(c=>r*n+c));
+      rowCells.forEach(i=>this.cells[i].classList.add("bk-gone"));
+      rowCells.forEach((i, k)=>{ if(k % 2 === 0) UL.burst(this.cells[i], [col(full[i]-1), "#FFFFFF", col(full[i]-1)], 5); });
+      const mid = this.cells[res.rows[0]*n + Math.floor(n/2)];
+      UL.floatText(mid, "+"+res.points);
+      const big = res.lines >= 2 || res.streak >= 2 || res.empty;
+      if(res.empty){ UL.shout("Board clear!", true); UL.burst(this.board, [col(0),col(1),col(2),col(3),col(4)], 60); }
+      else if(res.lines >= 4) UL.shout("Mega!", true);
+      else if(res.lines === 3) UL.shout("Triple!", true);
+      else if(res.lines === 2) UL.shout("Double!");
+      else if(res.streak >= 2) UL.shout("Combo ×"+res.streak);
+      if(big){ UL.sfx("combo", res.lines + res.streak); UL.quake(res.lines >= 3 || res.empty ? 7 : 4); } else UL.sfx("clear");
+      const tier = (res.streak >= 5 || res.lines >= 4 || res.empty) ? 4 : res.lines >= 3 ? 3 : res.lines === 2 ? 2 : 1;
+      if(!big) UL.praise(mid, tier); else if(tier >= 3) setTimeout(()=>UL.praise(mid, tier), 500);
+      setTimeout(()=>{ this.paintBoard(); this.cells.forEach(c=>c.classList.remove("bk-gone")); this.checkEnd(); }, 300);
+    }, fallMs);
     return true;
   },
   checkEnd(){

@@ -33,3 +33,30 @@
 @media (max-height:760px){.bk-q{height:96px}.bk-q.now .bk-piece{--cs:17px}.bk-piece{--cs:12px}}
 @media (max-height:660px){.bk-q{height:82px}.bk-q.now .bk-piece{--cs:14px}.bk-piece{--cs:10px}}
 @media (prefers-reduced-motion: reduce){.bk-cell.bk-gone::after,.bk-fall{animation-duration:.01s !important}}
+
+/* ===== 2.1 jewel look: bright glossy pieces on a deep board (piece colours defined once here; shapes tell them apart too) ===== */
+.bk-wrap,.bk-queue{--bk-board:#161A33; --bk-edge:#2A3160; --bk-cell:rgba(255,255,255,.06);
+  --bk-0:#FFB627; --bk-1:#2FA8FF; --bk-2:#9A6BFF; --bk-3:#FF5C7A; --bk-4:#1FCB8E}
+.bk-board{background:radial-gradient(120% 90% at 50% 0%, #20264A 0%, var(--bk-board) 70%);border:3px solid var(--bk-edge);border-radius:18px;
+  box-shadow:0 10px 24px rgba(10,12,30,.35), inset 0 2px 0 rgba(255,255,255,.06);gap:4px;padding:6px}
+.bk-cell{border-radius:22%;background:var(--bk-cell);box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+.bk-cell.on,.bk-piece i{--c:var(--bk-0);border-radius:22%;
+  background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 78%, #000) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.22), 0 2px 6px color-mix(in srgb, var(--c) 45%, transparent)}
+.bk-cell.on::before,.bk-piece i::before{content:"";position:absolute;left:16%;top:12%;width:30%;height:20%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(.5px)}
+.bk-piece i{position:relative}
+.bk-cell.f0,.bk-piece.f0 i{--c:var(--bk-0)} .bk-cell.f1,.bk-piece.f1 i{--c:var(--bk-1)} .bk-cell.f2,.bk-piece.f2 i{--c:var(--bk-2)}
+.bk-cell.f3,.bk-piece.f3 i{--c:var(--bk-3)} .bk-cell.f4,.bk-piece.f4 i{--c:var(--bk-4)}
+.bk-cell.ghost{background:color-mix(in srgb, var(--gc, #fff) 30%, transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--gc, #fff) 85%, #fff)}
+.bk-cell.clearing.on{background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 78%, #000) 100%)}
+.bk-cell.clearing{outline:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85), 0 0 12px rgba(255,255,255,.55);animation:bk-glow .7s ease-in-out infinite alternate}
+@keyframes bk-glow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.bk-cell.bk-gone::after{background:#fff;border-radius:22%}
+.bk-cell.bk-land{animation:bk-land .26s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bk-land{0%{transform:scale(1.18,.78)}55%{transform:scale(.94,1.08)}100%{transform:scale(1)}}
+.bk-fall{animation-timing-function:cubic-bezier(.55,0,1,.45) !important}
+.bk-q{background:var(--bk-board);border-color:var(--bk-edge)}
+.bk-q small{color:rgba(255,255,255,.65)} .bk-q.now{border-color:var(--bk-0);box-shadow:0 0 0 2px color-mix(in srgb, var(--bk-0) 40%, transparent)}
+.bk-q.now small{color:var(--bk-0)}
+@media (prefers-reduced-motion: reduce){.bk-cell.clearing{animation:none}.bk-cell.bk-land{animation:none}}
+.bk-queue .bk-piece i,.bk-board .bk-piece i{background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 78%, #000) 100%)}
