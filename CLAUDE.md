@@ -68,12 +68,13 @@ Words are rationed by skill:
 Milestones (`UL.milestone` + `UL.confetti`) are for reaching the level goal or a personal best. Never praise a mistake, a forced move, or something the game did for the player. Never stack effects. Mistakes get a short shake and an "err" buzz, never a lecture. Each game prompt lists which moves earn which tier. Follow it, then tune by playing.
 
 ## Design rules
-- Colours: only the theme tokens `--cream --ink --gold --gold-deep --muted --line --sel --peer --same --err --err-bg --cellbg --radius`. For shades use `color-mix(in srgb, var(--gold) X%, var(--cellbg))`. No hard-coded colours, except where the game needs distinct piece colours; then define them once as CSS variables, check them on all 7 themes, and never rely on colour alone (add a shape, letter or pattern).
+Arun's direction (Dec 2026): the games must feel as bright and rewarding as the best standalone apps. Bland is a bug.
+- Colours: the frame (page, buttons, text) uses the theme tokens `--cream --ink --gold --gold-deep --muted --line --sel --peer --same --err --err-bg --cellbg --radius`. Pieces, boards and the play area SHOULD use a bright, glossy palette of our own (jewel colours, gradients, highlights, soft glow), defined once as CSS variables in the game. Make it our own, never a copy of another game's palette or look. Check it on all 7 themes and never rely on colour alone (add a shape, letter or pattern).
 - Fonts: Fraunces for numbers and headings, Inter for text, JetBrains Mono for small labels. Already embedded.
 - Class names carry a two-letter game prefix (`tw-` for Twos) so they never collide with the shell.
 - Touch first: targets at least 40px, pointer events, no hover-only behaviour, no long-press as the only way to do something. Keyboard works too where it makes sense.
-- Animations under 250ms, transform and opacity only, and respect `prefers-reduced-motion`.
-- No images, no external files, no libraries, no network. Draw with CSS and inline SVG.
+- Motion: moves and taps answer within 250ms. Celebrations (clears, combos, wins) may run up to about 600ms and SHOULD use the shared effects: `UL.burst(el, colours, n)` sparkles, `UL.shout(text, big)` pop-up words, `UL.floatText(el, "+40")` points, `UL.quake(px)` a small shake, and `UL.sfx(name)` sounds (tap, pop, place, clear, combo, err, wow, win, pour). `UL.buzz` already plays a matching soft sound. Sounds are made in code and the player can mute them (speaker button). Respect `prefers-reduced-motion` (the shell already skips bursts and shakes then). Prefer transform and opacity.
+- No images, no external files, no libraries, no network. Draw with CSS, inline SVG or canvas.
 - One screen, no scrolling during play, at 360x640 and at 412x915.
 
 ## Originality

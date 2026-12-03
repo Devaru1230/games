@@ -51,7 +51,67 @@ const dailySeed = n => ((strHash(GAME.id)%100000)*7919 + n*2654435761) % 2147483
 /* ---------- small utilities ---------- */
 UL.fmtTime = sec => String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
 const BZ = { tap:10, act:15, err:180, wow:[16,38,24], win:[40,60,40,60,180] };
-UL.buzz = p => { const v = (typeof p==="string") ? BZ[p] : p; if(navigator.vibrate){ try{ navigator.vibrate(v); }catch(e){} } };
+UL.buzz = p => { const v = (typeof p==="string") ? BZ[p] : p; if(navigator.vibrate){ try{ navigator.vibrate(v); }catch(e){} }
+  if(typeof p==="string") UL.sfx(p==="act" ? "pop" : p); };
+
+/* ---------- effects (shared): sounds made in code, sparkle bursts, pop-up words, floating points, screen shake ----------
+   Sound is off when muted (the speaker button by the pause button). Motion is reduced when the phone asks for less motion. */
+const FX = { ctx:null, muted: store.get("ul_mute", false), calm: (()=>{ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } })() };
+function fxAudio(){ if(FX.muted) return null; try{ if(!FX.ctx){ const A = window.AudioContext || window.webkitAudioContext; if(!A) return null; FX.ctx = new A(); }
+  if(FX.ctx.state === "suspended") FX.ctx.resume(); return FX.ctx; }catch(e){ return null; } }
+function fxTone(ac, t0, f0, f1, dur, type, vol){ const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0);
+  if(f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02); }
+const SFX = {
+  tap:  (ac,t)=>fxTone(ac,t,880,760,.045,"sine",.05),
+  pop:  (ac,t)=>{ fxTone(ac,t,520,880,.09,"triangle",.11); },
+  place:(ac,t)=>{ fxTone(ac,t,190,95,.12,"triangle",.16); fxTone(ac,t,420,300,.05,"sine",.05); },
+  clear:(ac,t)=>{ [523,659,784].forEach((f,i)=>fxTone(ac,t+i*.055,f,f*1.01,.16,"triangle",.11)); },
+  combo:(ac,t,n)=>{ const base=[523,659,784,1047,1319,1568]; for(let i=0;i<Math.min(6,(n||2)+2);i++) fxTone(ac,t+i*.05,base[i],base[i]*1.01,.18,"triangle",.1); fxTone(ac,t,1568,2093,.3,"sine",.03); },
+  err:  (ac,t)=>fxTone(ac,t,180,130,.14,"square",.035),
+  wow:  (ac,t)=>{ [784,988,1319].forEach((f,i)=>fxTone(ac,t+i*.06,f,f,.2,"sine",.08)); },
+  win:  (ac,t)=>{ [523,659,784,1047,784,1047].forEach((f,i)=>fxTone(ac,t+i*.09,f,f,.24,"triangle",.11)); fxTone(ac,t+.5,2093,2637,.5,"sine",.03); },
+  pour: (ac,t)=>{ for(let i=0;i<6;i++) fxTone(ac,t+i*.07,300+i*40,360+i*40,.09,"sine",.035); }
+};
+UL.sfx = (name, n) => { const ac = fxAudio(); if(!ac || !SFX[name]) return; try{ SFX[name](ac, ac.currentTime + 0.005, n); }catch(e){} };
+UL.muted = () => FX.muted;
+let fxCv = null, fxParts = [], fxRaf = 0;
+function fxLoop(){
+  const ctx = fxCv.getContext("2d"), dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,fxCv.width,fxCv.height);
+  const now = performance.now(); fxParts = fxParts.filter(p=>now - p.t0 < p.life);
+  for(const p of fxParts){ const t = (now - p.t0)/1000, k = 1 - (now - p.t0)/p.life;
+    const x = p.x + p.vx*t, y = p.y + p.vy*t + 900*t*t*p.g; ctx.globalAlpha = Math.max(0, k); ctx.fillStyle = p.c;
+    if(p.star){ ctx.save(); ctx.translate(x,y); ctx.rotate(t*6); const r = p.r*(0.6+k*0.6); ctx.beginPath(); for(let i=0;i<8;i++){ const a=i*Math.PI/4, q=i%2?r*.38:r; ctx.lineTo(Math.cos(a)*q, Math.sin(a)*q); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(x, y, p.r*(0.4+k*0.6), 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = 1;
+  if(fxParts.length) fxRaf = requestAnimationFrame(fxLoop); else { fxRaf = 0; ctx.clearRect(0,0,fxCv.width,fxCv.height); }
+}
+const fxAt = target => { try{ if(target && target.getBoundingClientRect){ const r = target.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; } }catch(e){} return target || {x:innerWidth/2, y:innerHeight/2}; };
+/* a burst of sparkles at an element or point, in the given colours */
+UL.burst = (target, colors, count) => {
+  if(FX.calm) return;
+  if(!fxCv){ fxCv = document.createElement("canvas"); fxCv.className = "ul-fx"; document.body.appendChild(fxCv); }
+  const dpr = window.devicePixelRatio || 1; if(fxCv.width !== Math.round(innerWidth*dpr) || fxCv.height !== Math.round(innerHeight*dpr)){ fxCv.width = Math.round(innerWidth*dpr); fxCv.height = Math.round(innerHeight*dpr); }
+  const at = fxAt(target), cs = (colors && colors.length) ? colors : ["#FFD34E","#FF6B8B","#4FC3F7","#7CE38B"], n = Math.min(60, count || 14), now = performance.now();
+  for(let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, sp = 90 + Math.random()*260;
+    fxParts.push({x:at.x + (Math.random()-.5)*10, y:at.y + (Math.random()-.5)*10, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 140, g:.55, r:2.2 + Math.random()*3.2, c:cs[i % cs.length], t0:now, life:420 + Math.random()*260, star:i%3===0}); }
+  if(fxParts.length > 400) fxParts.splice(0, fxParts.length - 400);
+  if(!fxRaf) fxRaf = requestAnimationFrame(fxLoop);
+};
+/* a big word over the board: "Double!", "Combo ×3" */
+UL.shout = (text, big) => {
+  const wrap = $("stageWrap"); if(!wrap) return; wrap.querySelectorAll(".ul-shout").forEach(e=>e.remove());
+  const el = document.createElement("div"); el.className = "ul-shout"+(big ? " big" : ""); el.textContent = text; wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+};
+/* points that float up from a spot */
+UL.floatText = (target, text) => {
+  const wrap = $("stageWrap"); if(!wrap) return; const w = wrap.getBoundingClientRect(), at = fxAt(target);
+  const el = document.createElement("div"); el.className = "ul-float"; el.textContent = text; el.style.left = (at.x - w.left)+"px"; el.style.top = (at.y - w.top)+"px";
+  wrap.appendChild(el); setTimeout(()=>el.remove(), 800);
+};
+/* a short shake of the board for big moments */
+UL.quake = strength => { if(FX.calm) return; const s = $("stage"); if(!s) return; s.style.setProperty("--q", (strength||5)+"px"); animOnce(s, "ul-quake"); };
 let toastTimer = null;
 UL.toast = (msg, ms) => { const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"), ms||2600); };
 const animOnce = (el, cls) => { if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
@@ -291,6 +351,9 @@ function pauseGame(){ const c = UL.cur; if(!c || c.over || c.paused) return; c.p
 function resumeGame(){ const c = UL.cur; if(!c || !c.paused) return; c.paused = false; $("pauseVeil").classList.remove("show"); keepAwake(); if(GAME.onResume) GAME.onResume(); }
 UL.paused = () => !UL.cur || UL.cur.paused || UL.cur.over;       // games check this before accepting input
 $("pauseBtn").addEventListener("click", pauseGame);
+function paintMute(){ const b = $("muteBtn"); if(b){ b.textContent = FX.muted ? "🔇" : "🔊"; b.title = FX.muted ? "Sound off" : "Sound on"; b.setAttribute("aria-label", b.title); } }
+$("muteBtn").addEventListener("click", ()=>{ FX.muted = !FX.muted; store.set("ul_mute", FX.muted); paintMute(); if(!FX.muted) UL.sfx("pop"); });
+paintMute();
 $("resumeBtn").addEventListener("click", resumeGame);
 $("pauseRestart").addEventListener("click", ()=>UL.restart());
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
