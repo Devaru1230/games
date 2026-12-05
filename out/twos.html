@@ -231,6 +231,35 @@ canvas{width:100%;height:auto;display:block}
 .tw-tile.gone{opacity:0;z-index:1}
 .tw-board{touch-action:none}
 @media (prefers-reduced-motion: reduce){.tw-tile{transition-duration:.01s}}
+
+/* 2.1: jewel look. A deep violet box, glossy tiles with a highlight, a soft glow on the twin */
+.tw-board{
+  --tw-c1:#5EC8FF; --tw-c2:#4EE07A; --tw-c3:#FFD43B; --tw-c4:#FF9A2E; --tw-c5:#FF5C7A; --tw-c6:#F2378F;
+  --tw-c7:#B45CFF; --tw-c8:#6E62FF; --tw-c9:#2C8BFF; --tw-c10:#12C7A0; --tw-c11:#FFB21E; --tw-c12:#2E2752;
+  --tw-shade:rgba(20,8,48,.30); --tw-glow:#FFE27A;
+  border-radius:22px;border:0;
+  background:radial-gradient(120% 100% at 50% 0%, #3A2A6E 0%, #241A4C 55%, #170F33 100%);
+  box-shadow:inset 0 0 0 3px #4A3990, 0 10px 24px rgba(16,8,40,.35)}
+.tw-slot{background:rgba(255,255,255,.06);border-radius:16px;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.tw-face{border-radius:16px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 46%, color-mix(in srgb, var(--c) 84%, #000) 100%);
+  box-shadow:inset 0 calc(var(--w) * -.07) 0 var(--tw-shade), 0 3px 0 rgba(0,0,0,.28)}
+.tw-face::after{content:"";position:absolute;left:9%;right:9%;top:5%;height:30%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0))}
+.tw-face > span{position:relative;z-index:1;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.tw-face.k6 > span,.tw-face.k7 > span,.tw-face.k8 > span,.tw-face.k9 > span,.tw-face.k10 > span,.tw-face.k12 > span{text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tw-face.k12{box-shadow:inset 0 0 0 calc(var(--w) * .04) var(--tw-c11), 0 0 16px rgba(255,178,30,.55)}
+.tw-face.k11::before{background:var(--tw-c6)}
+.tw-tile.sel .tw-face{box-shadow:0 0 0 3px #fff, 0 0 16px rgba(255,255,255,.7), inset 0 calc(var(--w) * -.07) 0 var(--tw-shade)}
+.tw-tile.twin .tw-face{box-shadow:0 0 0 3px var(--tw-glow), 0 0 18px var(--tw-glow), inset 0 calc(var(--w) * -.07) 0 var(--tw-shade)}
+@keyframes tw-merge{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+.tw-face.tw-big{animation:tw-merge .38s ease-out}
+@media (prefers-reduced-motion: reduce){.tw-face.tw-big{animation:none}}
+.tw-hint{width:74%;box-sizing:border-box;background:#FFFFFF;color:#241A4C;border-color:var(--tw-glow);
+  box-shadow:0 0 0 4px rgba(255,226,122,.35), 0 10px 24px rgba(16,8,40,.35)}
+.tw-hint b{color:#6E3BD6}
+.tw-hint svg path{stroke:#FF9A2E}
+.tw-face::after{background:linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0))}
 /* ==== GAME STYLES END ==== */
 </style>
 </head>
@@ -834,8 +863,8 @@ const GAME = {
   name: "Ad Free Twos",
   title: ["TW","OS"],
   icon: "🔢",
-  version: "2.0",
-  changelog: [["2.0","A new way to play: the box is always full, and you drag a number onto its twin to merge them. Tiles fall and new ones drop in, so every move is your choice."],
+  version: "2.1",
+  changelog: [["2.1","A brighter look: glossy jewel tiles in a deep violet box, sparkles and sounds when tiles merge, and a big cheer for big tiles."],["2.0","A new way to play: the box is always full, and you drag a number onto its twin to merge them. Tiles fall and new ones drop in, so every move is your choice."],
     ["1.1","Brighter tiles with little faces and crowns, calmer sliding, a swipe hint on your first game, and tap near an edge to move."],["1.0","First release: Tiny, Classic, Wide and Grand boards, a Daily, undo."]],
   blurb: "Drag a number onto its twin. They merge and double.",
   timer: false,
@@ -891,7 +920,7 @@ const GAME = {
     this.bind(); this.render(); this.hud();
     if(!UL.kv("merged", false) && !st.moves){
       const h = this.hint = document.createElement("div"); h.className = "tw-hint";
-      h.innerHTML = '<b>Drag a twin</b><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 32h40M50 32l-10-10M50 32l-10 10"/></svg>Drag a number onto the<br>same number next to it.';
+      h.innerHTML = '<b>Drag a twin</b><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 32h40M50 32l-10-10M50 32l-10 10"/></svg>Drag a number onto the same number next to it.';
       b.appendChild(h);
     }
   },
@@ -937,10 +966,11 @@ const GAME = {
     if(srcEl){ srcEl.style.transform = this.xy(b); srcEl.style.zIndex = 1; }     // the dragged tile slides into its twin, then disappears
     this.render(); UL.buzz("act");
     const at = s.cells.findIndex(t=>t.id===target), el = this.els.get(target);
+    this.celebrate(el, res.made, res.made > s.best && res.made >= s.target && !s.reached);
     if(res.made > s.best){
       s.best = res.made;
       if(res.made >= s.target && !s.reached){ s.reached = true; UL.milestone(el, res.made+"!"); UL.confetti(); UL.toast("Target reached. Keep going for a higher score."); }
-      else if(res.made >= 64) UL.praise(el, res.made >= 1024 ? 4 : res.made >= 256 ? 3 : 2);
+      else if(res.made === 64) UL.praise(el, 2);              // 128 and up get their own cheer in celebrate()
     } else {
       const n = s.n, near = [at-n, at+n, (at%n) ? at-1 : -1, (at%n < n-1) ? at+1 : -1].filter(j=>j>=0 && j<n*n);
       if(near.some(j=>s.cells[j].v===res.made)) UL.praise(el, 1);   // the new tile already has a twin waiting: a set-up
@@ -948,6 +978,16 @@ const GAME = {
     this.hud(); UL.save();
     if(!this.pairs(s.cells, s.n).length) setTimeout(()=>UL.end({won:s.reached, title:s.reached ? "You made "+s.target : "No pairs left", line:"Best tile "+s.best+" in "+s.moves+" merges"}), 450);
     return true;
+  },
+  /* sparkles in the new tile's colour, the points floating up; a cheer and a bump only for big tiles */
+  celebrate(el, made, goal){
+    if(!el) return;
+    const f = el.firstChild, col = (getComputedStyle(f).getPropertyValue("--c") || "#FFD43B").trim();
+    setTimeout(()=>{ UL.burst(el, [col, "#FFFFFF", "#FFE27A"], made >= 256 ? 26 : made >= 64 ? 16 : 9); UL.floatText(el, "+"+made); }, 130);
+    if(goal) return;                                       // the milestone takes the stage; never stack effects
+    if(made >= 128 && made > this.st.best){
+      setTimeout(()=>{ f.classList.add("tw-big"); UL.shout(made+"!", made >= 512); UL.sfx(made >= 512 ? "wow" : "combo"); if(made >= 512) UL.quake(5); }, 140);
+    }
   },
   undoMove(){
     if(UL.paused()) return;
