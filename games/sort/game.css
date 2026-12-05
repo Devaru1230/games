@@ -1,9 +1,11 @@
 /* Ad Free Colour Sort. The tubes and liquid are drawn on a canvas; the colours are defined once here.
    Every colour also carries its own faint symbol, so colour is never the only clue. */
 .cs-box{position:absolute;inset:0;
-  --cs-1:#E5534B; --cs-2:#F39A2E; --cs-3:#F2D13A; --cs-4:#5DBB4A; --cs-5:#22A99A;
-  --cs-6:#3A86DE; --cs-7:#7B5AD8; --cs-8:#E065B3; --cs-9:#8E5B3A; --cs-10:#98A3AF;
-  --cs-mark:rgba(20,16,30,.38)}
+  --cs-1:#FF4D5E; --cs-2:#FF9A1F; --cs-3:#FFD93B; --cs-4:#3DDC5A; --cs-5:#14D1C1;
+  --cs-6:#2F8BFF; --cs-7:#8F5BFF; --cs-8:#FF5CC8; --cs-9:#A8E83A; --cs-10:#D3DCE8;
+  --cs-mark:rgba(20,16,30,.38); --cs-glass:rgba(255,255,255,.10); --cs-edge:rgba(235,242,255,.78); --cs-cap:#FFC93C;
+  border-radius:20px;background:radial-gradient(130% 100% at 50% 0%, #1E3A55 0%, #13223A 55%, #0E1828 100%);
+  box-shadow:inset 0 0 0 3px #284566, 0 10px 24px rgba(8,14,30,.35)}
 /* the canvas reaches above the board so a lifted tube can tip over the top row */
 .cs-cv{position:absolute;pointer-events:none;z-index:1}
 .cs-slot{position:absolute;z-index:2;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

@@ -7,8 +7,8 @@ const GAME = {
   name: "Ad Free Colour Sort",
   title: ["COLOUR","SORT"],
   icon: "🧪",
-  version: "1.3",
-  changelog: [["1.3","Longer, wider tubes that are easier to see and tap."],["1.2","Long glass tubes, and pours that behave like real liquid: the tube tips over the target, the stream falls and splashes, and the levels settle."],["1.1","The tubes now hold real-looking liquid that flows when you pour, the tubes are bigger, and a Hint button shows a good next pour."],["1.0","First release: Easy, Medium, Hard and Expert puzzles, a Daily, undo and an extra tube."]],
+  version: "1.4",
+  changelog: [["1.4","A brighter look: jewel-coloured liquids in shining glass on a deep board, a glug when you pour, sparkles when a tube is finished, and sound (tap the speaker to mute)."],["1.3","Longer, wider tubes that are easier to see and tap."],["1.2","Long glass tubes, and pours that behave like real liquid: the tube tips over the target, the stream falls and splashes, and the levels settle."],["1.1","The tubes now hold real-looking liquid that flows when you pour, the tubes are bigger, and a Hint button shows a good next pour."],["1.0","First release: Easy, Medium, Hard and Expert puzzles, a Daily, undo and an extra tube."]],
   blurb: "Pour until every tube holds one colour.",
   timer: false,
   daily: "medium",
@@ -164,7 +164,7 @@ const GAME = {
 
   readTheme(){
     const cs = getComputedStyle(this.box), v = n => cs.getPropertyValue(n).trim();
-    this.C = {ink:v("--ink"), cell:v("--cellbg"), gold:v("--gold"), deep:v("--gold-deep"), cream:v("--cream"), mark:v("--cs-mark"),
+    this.C = {ink:v("--ink"), cell:v("--cellbg"), gold:v("--gold"), deep:v("--gold-deep"), cream:v("--cream"), mark:v("--cs-mark"), glass:v("--cs-glass"), edge:v("--cs-edge"), cap:v("--cs-cap"),
       liq:[1,2,3,4,5,6,7,8,9,10].map(k=>v("--cs-"+k))};
   },
   onTheme(){ if(this.box){ this.readTheme(); this.draw(); } },
@@ -195,7 +195,7 @@ const GAME = {
   },
   /* the slot buttons carry the state in words (for screen readers and the tests) */
   sync(){
-    const names = ["red","orange","yellow","green","teal","blue","violet","pink","brown","grey"];
+    const names = ["red","orange","yellow","green","teal","blue","violet","pink","lime","silver"];
     this.st.tubes.forEach((z, i)=>{ const e = this.els[i]; if(!e) return;
       e.dataset.layers = z.length; e.classList.toggle("up", i===this.sel); e.classList.toggle("done", this.full(z));
       e.setAttribute("aria-label", "Tube "+(i+1)+": "+(z.length ? z.split("").map(c=>names[CS_LET.indexOf(c)]).join(", ")+" (top)" : "empty")); });
@@ -213,6 +213,7 @@ const GAME = {
     for(const i of order){
       let P = [this.pos[i][0], this.pos[i][1] - 14*this.lift[i]], ang = 0, segs = this.segs(this.st.tubes[i]), wave = 0, slosh = 0;
       const fx = this.fx[i];
+      if(fx && fx.cap && now - fx.cap < 720) busy = true;                 // keep drawing while a cap drops in and glows
       if(fx){ const t = (now - fx.t0)/1000;
         if(fx.shake && t < 0.24){ P = [P[0] + 5*Math.sin(t*60)*(1 - t/0.24), P[1]]; busy = true; }
         if(fx.slosh && t < 1.2){ slosh = fx.slosh*Math.exp(-t*4.2)*Math.sin(t*17); busy = true; } }
@@ -233,7 +234,8 @@ const GAME = {
     ctx.save(); ctx.translate(P[0], P[1]); ctx.rotate(ang);
     // glass body
     if(hintOn){ ctx.save(); ctx.shadowColor = C.gold; ctx.shadowBlur = 16; this.tubePath(ctx, L, true); ctx.strokeStyle = C.gold; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
-    this.tubePath(ctx, L, true); ctx.fillStyle = this.mix(C.cell, C.gold, 0.06); ctx.fill();
+    if(i === this.sel){ ctx.save(); ctx.shadowColor = "#FFFFFF"; ctx.shadowBlur = 18; this.tubePath(ctx, L, true); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
+    this.tubePath(ctx, L, true); ctx.fillStyle = C.glass; ctx.fill();
     ctx.restore();
     // liquid, computed in the world frame so its surface is level
     if(segs.length){
@@ -261,11 +263,11 @@ const GAME = {
     // glass front: shine, outline, rim, cap
     ctx.save(); ctx.translate(P[0], P[1]); ctx.rotate(ang);
     ctx.fillStyle = "rgba(255,255,255,.34)"; ctx.beginPath(); ctx.roundRect(-wi/2 + wi*0.14, L.len*0.08, wi*0.13, L.len*0.72, wi*0.07); ctx.fill();
-    this.tubePath(ctx, L, true); ctx.strokeStyle = this.mix(C.ink, C.cell, 0.25); ctx.lineWidth = L.g; ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(-L.w/2 - 5, -3, L.w + 10, 5, 2.5); ctx.fillStyle = this.mix(C.ink, C.cell, 0.25); ctx.fill();
+    this.tubePath(ctx, L, true); ctx.strokeStyle = C.edge; ctx.lineWidth = L.g; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-L.w/2 - 5, -3, L.w + 10, 5, 2.5); ctx.fillStyle = C.edge; ctx.fill();
     if(done){ const f = this.fx[i], t = f && f.cap ? Math.min(1, (now - f.cap)/220) : 1, e = 1 - Math.pow(1 - t, 3);
-      ctx.globalAlpha = e; ctx.beginPath(); ctx.roundRect(-L.w/2 - 6, -12 - 16*(1 - e), L.w + 12, 11, [5,5,2,2]); ctx.fillStyle = C.gold; ctx.fill(); ctx.globalAlpha = 1;
-      if(f && f.cap && now - f.cap < 700){ const gl = 1 - (now - f.cap)/700; ctx.save(); ctx.globalAlpha = gl*0.55; ctx.shadowColor = C.gold; ctx.shadowBlur = 22; this.tubePath(ctx, L, true); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); } }
+      ctx.globalAlpha = e; ctx.beginPath(); ctx.roundRect(-L.w/2 - 6, -12 - 16*(1 - e), L.w + 12, 11, [5,5,2,2]); ctx.fillStyle = C.cap; ctx.fill(); ctx.globalAlpha = 1;
+      if(f && f.cap && now - f.cap < 700){ const gl = 1 - (now - f.cap)/700; ctx.save(); ctx.globalAlpha = gl*0.55; ctx.shadowColor = C.cap; ctx.shadowBlur = 22; this.tubePath(ctx, L, true); ctx.strokeStyle = C.cap; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); } }
     ctx.restore();
   },
   drawMarks(ctx, bd, P){        // each layer keeps a faint symbol, so colour is never the only clue
@@ -298,10 +300,13 @@ const GAME = {
     const L = this.L, now = performance.now(), dir = this.pos[b][0] >= this.pos[a][0] ? 1 : -1, wi = L.w - 2*L.g;
     const T1 = 260, T2 = 300 + 130*k, T3 = 280, vA0 = before[a].length*this.unitA;
     const lipT = [this.pos[b][0] - dir*(wi/2 - 4), this.pos[b][1] - 14];
+    UL.sfx("pour");
     this.anim = {a, b, k, dir, c:CS_LET.indexOf(this.top(before[a])), segA:this.segs(before[a]), segB:this.segs(before[b]),
       t0:now, t1:now + T1, t2:now + T1 + T2, tEnd:now + T1 + T2 + T3, vA0, lipT, home:[this.pos[a][0], this.pos[a][1] - 14*this.lift[a]], emits:[]};
     this.anim.fall = Math.sqrt(2*Math.max(20, (this.pos[b][1] + L.len*0.6) - lipT[1])/5200)*1000;
     this.anim.tEnd += Math.max(0, this.anim.fall - T3 + 120);
+    const colour = this.C.liq[this.anim.c], tgt = this.els[b];                           // a splash where the liquid lands
+    setTimeout(()=>{ if(tgt && tgt.isConnected){ const r = tgt.getBoundingClientRect(); UL.burst({x:r.left + r.width/2, y:r.top + r.height*0.55}, [colour, "#FFFFFF"], 7); } }, T1 + this.anim.fall + 60);
     cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(()=>this.draw());
   },
   pivot(a, ang){ const wi = this.L.w - 2*this.L.g, lip = this.rot([a.dir*wi/2, 3], ang); return [a.lipT[0] - lip[0], a.lipT[1] - lip[1]]; },
@@ -405,8 +410,12 @@ const GAME = {
     if(this.full(s.tubes[b])){
       s.done++; s.recent.push(s.moves); s.recent = s.recent.filter(m=>s.moves - m < 3);
       const el = this.els[b], when = this.anim ? this.anim.t2 + this.anim.fall - performance.now() : 0;
-      setTimeout(()=>{ this.fx[b] = Object.assign(this.fx[b] || {}, {cap:performance.now()}); this.draw(); UL.buzz("act");
-        if(!this.solved(s.tubes)) UL.praise(el, s.recent.length >= 2 ? 2 : 1); }, Math.max(0, when));
+      const colour = this.C.liq[CS_LET.indexOf(s.tubes[b][0])];
+      setTimeout(()=>{ this.fx[b] = Object.assign(this.fx[b] || {}, {cap:performance.now()}); this.draw();
+        const r = el.getBoundingClientRect(); UL.burst({x:r.left + r.width/2, y:r.top + r.height*0.25}, [colour, "#FFFFFF", colour], 22);
+        if(this.solved(s.tubes)) return;
+        if(s.recent.length >= 2){ UL.shout("Combo ×"+s.recent.length); UL.sfx("combo", s.recent.length); }
+        else { UL.sfx("clear"); UL.praise(el, 1); } }, Math.max(0, when));
     }
     this.hud(); UL.save();
     if(this.solved(s.tubes)) return this.win(b);
@@ -416,11 +425,12 @@ const GAME = {
     const s = this.st, lvl = this.lvl, over = Math.max(0, s.moves - s.par);
     UL.setScore(Math.max(10, lvl.base - 5*over));
     const el = this.els[b], expertish = lvl.id==="hard" || lvl.id==="expert";
+    const wait = this.anim ? Math.max(0, this.anim.t2 + this.anim.fall - performance.now()) + 200 : 200;
     setTimeout(()=>{
-      if(expertish && s.moves <= s.par && s.undosUsed===0 && s.hintsUsed===0) UL.praise(el, 4);   // par is the shortest possible solution
-      else if(s.moves <= s.par && s.hintsUsed===0) UL.praise(el, 3);
-      else UL.milestone(el, "Sorted!");
-    }, 260);
+      UL.shout("All sorted!", true); UL.burst(this.box, this.C.liq, 60);
+      if(expertish && s.moves <= s.par && s.undosUsed===0 && s.hintsUsed===0) setTimeout(()=>UL.praise(el, 4), 650);   // par is the shortest possible solution
+      else if(s.moves <= s.par && s.hintsUsed===0) setTimeout(()=>UL.praise(el, 3), 650);
+    }, wait);
     UL.end({won:true, title:"Sorted", line:"Sorted in "+s.moves+" moves (par "+s.par+")"});
   },
   /* Hint: solve from the board as it stands now and show the first pour of the shortest finish */
