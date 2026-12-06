@@ -53,3 +53,32 @@
 .tw-tile.gone{opacity:0;z-index:1}
 .tw-board{touch-action:none}
 @media (prefers-reduced-motion: reduce){.tw-tile{transition-duration:.01s}}
+
+/* 2.1: jewel look. A deep violet box, glossy tiles with a highlight, a soft glow on the twin */
+.tw-board{
+  --tw-c1:#5EC8FF; --tw-c2:#4EE07A; --tw-c3:#FFD43B; --tw-c4:#FF9A2E; --tw-c5:#FF5C7A; --tw-c6:#F2378F;
+  --tw-c7:#B45CFF; --tw-c8:#6E62FF; --tw-c9:#2C8BFF; --tw-c10:#12C7A0; --tw-c11:#FFB21E; --tw-c12:#2E2752;
+  --tw-shade:rgba(20,8,48,.30); --tw-glow:#FFE27A;
+  border-radius:22px;border:0;
+  background:radial-gradient(120% 100% at 50% 0%, #3A2A6E 0%, #241A4C 55%, #170F33 100%);
+  box-shadow:inset 0 0 0 3px #4A3990, 0 10px 24px rgba(16,8,40,.35)}
+.tw-slot{background:rgba(255,255,255,.06);border-radius:16px;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.tw-face{border-radius:16px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 46%, color-mix(in srgb, var(--c) 84%, #000) 100%);
+  box-shadow:inset 0 calc(var(--w) * -.07) 0 var(--tw-shade), 0 3px 0 rgba(0,0,0,.28)}
+.tw-face::after{content:"";position:absolute;left:9%;right:9%;top:5%;height:30%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0))}
+.tw-face > span{position:relative;z-index:1;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.tw-face.k6 > span,.tw-face.k7 > span,.tw-face.k8 > span,.tw-face.k9 > span,.tw-face.k10 > span,.tw-face.k12 > span{text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tw-face.k12{box-shadow:inset 0 0 0 calc(var(--w) * .04) var(--tw-c11), 0 0 16px rgba(255,178,30,.55)}
+.tw-face.k11::before{background:var(--tw-c6)}
+.tw-tile.sel .tw-face{box-shadow:0 0 0 3px #fff, 0 0 16px rgba(255,255,255,.7), inset 0 calc(var(--w) * -.07) 0 var(--tw-shade)}
+.tw-tile.twin .tw-face{box-shadow:0 0 0 3px var(--tw-glow), 0 0 18px var(--tw-glow), inset 0 calc(var(--w) * -.07) 0 var(--tw-shade)}
+@keyframes tw-merge{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+.tw-face.tw-big{animation:tw-merge .38s ease-out}
+@media (prefers-reduced-motion: reduce){.tw-face.tw-big{animation:none}}
+.tw-hint{width:74%;box-sizing:border-box;background:#FFFFFF;color:#241A4C;border-color:var(--tw-glow);
+  box-shadow:0 0 0 4px rgba(255,226,122,.35), 0 10px 24px rgba(16,8,40,.35)}
+.tw-hint b{color:#6E3BD6}
+.tw-hint svg path{stroke:#FF9A2E}
+.tw-face::after{background:linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0))}

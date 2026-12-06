@@ -6,8 +6,8 @@ const GAME = {
   name: "Ad Free Twos",
   title: ["TW","OS"],
   icon: "🔢",
-  version: "2.0",
-  changelog: [["2.0","A new way to play: the box is always full, and you drag a number onto its twin to merge them. Tiles fall and new ones drop in, so every move is your choice."],
+  version: "2.1",
+  changelog: [["2.1","A brighter look: glossy jewel tiles in a deep violet box, sparkles and sounds when tiles merge, and a big cheer for big tiles."],["2.0","A new way to play: the box is always full, and you drag a number onto its twin to merge them. Tiles fall and new ones drop in, so every move is your choice."],
     ["1.1","Brighter tiles with little faces and crowns, calmer sliding, a swipe hint on your first game, and tap near an edge to move."],["1.0","First release: Tiny, Classic, Wide and Grand boards, a Daily, undo."]],
   blurb: "Drag a number onto its twin. They merge and double.",
   timer: false,
@@ -63,7 +63,7 @@ const GAME = {
     this.bind(); this.render(); this.hud();
     if(!UL.kv("merged", false) && !st.moves){
       const h = this.hint = document.createElement("div"); h.className = "tw-hint";
-      h.innerHTML = '<b>Drag a twin</b><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 32h40M50 32l-10-10M50 32l-10 10"/></svg>Drag a number onto the<br>same number next to it.';
+      h.innerHTML = '<b>Drag a twin</b><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 32h40M50 32l-10-10M50 32l-10 10"/></svg>Drag a number onto the same number next to it.';
       b.appendChild(h);
     }
   },
@@ -109,10 +109,11 @@ const GAME = {
     if(srcEl){ srcEl.style.transform = this.xy(b); srcEl.style.zIndex = 1; }     // the dragged tile slides into its twin, then disappears
     this.render(); UL.buzz("act");
     const at = s.cells.findIndex(t=>t.id===target), el = this.els.get(target);
+    this.celebrate(el, res.made, res.made > s.best && res.made >= s.target && !s.reached);
     if(res.made > s.best){
       s.best = res.made;
       if(res.made >= s.target && !s.reached){ s.reached = true; UL.milestone(el, res.made+"!"); UL.confetti(); UL.toast("Target reached. Keep going for a higher score."); }
-      else if(res.made >= 64) UL.praise(el, res.made >= 1024 ? 4 : res.made >= 256 ? 3 : 2);
+      else if(res.made === 64) UL.praise(el, 2);              // 128 and up get their own cheer in celebrate()
     } else {
       const n = s.n, near = [at-n, at+n, (at%n) ? at-1 : -1, (at%n < n-1) ? at+1 : -1].filter(j=>j>=0 && j<n*n);
       if(near.some(j=>s.cells[j].v===res.made)) UL.praise(el, 1);   // the new tile already has a twin waiting: a set-up
@@ -120,6 +121,16 @@ const GAME = {
     this.hud(); UL.save();
     if(!this.pairs(s.cells, s.n).length) setTimeout(()=>UL.end({won:s.reached, title:s.reached ? "You made "+s.target : "No pairs left", line:"Best tile "+s.best+" in "+s.moves+" merges"}), 450);
     return true;
+  },
+  /* sparkles in the new tile's colour, the points floating up; a cheer and a bump only for big tiles */
+  celebrate(el, made, goal){
+    if(!el) return;
+    const f = el.firstChild, col = (getComputedStyle(f).getPropertyValue("--c") || "#FFD43B").trim();
+    setTimeout(()=>{ UL.burst(el, [col, "#FFFFFF", "#FFE27A"], made >= 256 ? 26 : made >= 64 ? 16 : 9); UL.floatText(el, "+"+made); }, 130);
+    if(goal) return;                                       // the milestone takes the stage; never stack effects
+    if(made >= 128 && made > this.st.best){
+      setTimeout(()=>{ f.classList.add("tw-big"); UL.shout(made+"!", made >= 512); UL.sfx(made >= 512 ? "wow" : "combo"); if(made >= 512) UL.quake(5); }, 140);
+    }
   },
   undoMove(){
     if(UL.paused()) return;
