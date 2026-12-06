@@ -13,7 +13,7 @@ const PR_SHAPES = [
 const PR_NAMES = ["circle","square","triangle","diamond","star","hexagon","cross","ring"];
 function prFace(id){                 // id 0..23: shape = id % 8, count = 1..3
   const sh = id % 8, n = Math.floor(id/8) + 1, pos = n===1 ? [[0,0]] : n===2 ? [[-13,0],[13,0]] : [[0,-12],[-12,10],[12,10]], r = n===1 ? 20 : n===2 ? 11 : 9.5;
-  return '<svg viewBox="-30 -30 60 60" aria-hidden="true">'+pos.map(([x,y])=>'<g transform="translate('+x+' '+y+')">'+PR_SHAPES[sh](r)+'</g>').join("")+'</svg>';
+  return '<svg class="pr-s'+sh+'" viewBox="-30 -30 60 60" aria-hidden="true">'+pos.map(([x,y])=>'<g transform="translate('+x+' '+y+')">'+PR_SHAPES[sh](r)+'</g>').join("")+'</svg>';
 }
 
 const GAME = {
@@ -21,8 +21,8 @@ const GAME = {
   name: "Ad Free Pairs",
   title: ["PA","IRS"],
   icon: "🧠",
-  version: "1.0",
-  changelog: [["1.0","First release: Small, Medium, Large, Huge and Triples, a Daily, turn bests."]],
+  version: "1.1",
+  changelog: [["1.1","A brighter look: a deep wine table, glossy card backs with a gold badge, every shape in its own colour, and sparkles and sounds when you find a match."],["1.0","First release: Small, Medium, Large, Huge and Triples, a Daily, turn bests."]],
   blurb: "Turn two cards. Find every pair in as few turns as you can.",
   timer: true,
   daily: "medium",
@@ -52,7 +52,7 @@ const GAME = {
     if(!st.openSeen) st.openSeen = st.open.map(()=>true);
     if(st.closing.length){ st.closing = []; }           // a mismatch shown when the game was saved is turned back on reload
     const stage = document.getElementById("stage"), g = this.grid = document.createElement("div"); g.className = "pr-grid";
-    const S = Math.min(stage.clientWidth, stage.clientHeight) || 340, cs = Math.floor(Math.min(S/level.c, S/level.r));
+    const S = Math.min(stage.clientWidth, stage.clientHeight) || 340, cs = Math.floor(Math.min((S-14)/level.c, (S-14)/level.r));
     g.style.setProperty("--c", level.c); g.style.setProperty("--r", level.r);
     g.style.width = (cs*level.c)+"px"; g.style.height = (cs*level.r)+"px"; g.style.left = ((S - cs*level.c)/2)+"px"; g.style.top = ((S - cs*level.r)/2)+"px";
     this.els = st.deck.map((f, i)=>{
@@ -61,13 +61,15 @@ const GAME = {
       card.addEventListener("pointerdown", e=>{ e.preventDefault(); this.tap(i); });
       g.appendChild(card); return card;
     });
+    const tbl = document.createElement("div"); tbl.className = "pr-table"; stage.appendChild(tbl);     // the table hugs the cards with a 7px rim
+    Object.assign(tbl.style, {inset:"auto", left:((S - cs*level.c)/2 - 7)+"px", top:((S - cs*level.r)/2 - 7)+"px", width:(cs*level.c + 14)+"px", height:(cs*level.r + 14)+"px"});
     stage.appendChild(g); this.paint(); this.hud();
   },
   serialize(){ return JSON.parse(JSON.stringify(this.st)); },
   sets(){ return this.st.deck.length / this.st.k; },
   hud(){ const s = this.st; UL.setStat("Turns <b>"+s.turns+"</b> · "+(this.sets() - s.found)+(s.k===3 ? " sets" : " pairs")+" left"); },
   paint(){ const s = this.st; this.els.forEach((e, i)=>{ const up = s.matched.includes(i) || s.open.includes(i) || s.closing.includes(i);
-    e.classList.toggle("up", up); e.classList.toggle("got", s.matched.includes(i));
+    e.classList.toggle("up", up); e.classList.toggle("got", s.matched.includes(i)); e.classList.toggle("miss", s.closing.includes(i));
     e.setAttribute("aria-label", up ? PR_NAMES[s.deck[i]%8]+" × "+(Math.floor(s.deck[i]/8)+1) : "Card "+(i+1)+", face down"); }); },
   closeNow(){ clearTimeout(this.closeTimer); this.closeTimer = null; this.st.closing = []; this.paint(); },
   tap(i){
@@ -87,6 +89,8 @@ const GAME = {
     // a match
     const got = s.open, seenBefore = s.openSeen; s.open = []; s.openSeen = []; s.turns++; s.found++; s.streak++; s.matched.push(...got);
     this.paint(); got.forEach(j=>UL.pop(this.els[j])); UL.buzz("act");
+    const col = getComputedStyle(this.grid).getPropertyValue("--pr-s"+(f%8)).trim() || "#FFC93C";
+    setTimeout(()=>got.forEach(j=>UL.burst(this.els[j], [col, "#FFC93C", "#FFFFFF"], s.streak >= 3 ? 14 : 8)), 120);
     const allSeen = seenBefore.every(Boolean);            // every card of this match had been seen before this turn
     const lastCard = this.els[i];
     if(s.found === this.sets()){ this.hud(); UL.save(); return this.win(lastCard); }
