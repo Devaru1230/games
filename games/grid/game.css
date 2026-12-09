@@ -27,3 +27,23 @@
 .pg-opt{display:block;margin:8px auto 0;border:1px solid var(--line);background:var(--cellbg);color:var(--muted);border-radius:var(--radius);
   font-family:'JetBrains Mono',monospace;font-size:11px;padding:9px 14px;min-height:40px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.pg-board.pg-done,.pg-board.pg-done .pg-cell{transition:none}}
+
+/* 1.1: jewel look. A deep night board; filled squares are glossy gems whose colour flows from teal through violet
+   to pink across the board, so the finished picture glows. Filled versus crossed is still shape, not colour. */
+.pg-board{--pg-bg:#1A2142; --pg-line:rgba(255,255,255,.07); --pg-thick:rgba(255,255,255,.30); --pg-x:#8E9CD0; --pg-act:rgba(255,255,255,.10);
+  background:radial-gradient(130% 100% at 50% 0%, #26305C 0%, var(--pg-bg) 70%);
+  border:2px solid #3A4784;border-radius:8px;overflow:hidden;box-shadow:0 10px 24px rgba(10,14,40,.35)}
+.pg-cell{border-right:1px solid var(--pg-line);border-bottom:1px solid var(--pg-line)}
+.pg-cell.br{border-right:2px solid var(--pg-thick)}
+.pg-cell.bb{border-bottom:2px solid var(--pg-thick)}
+.pg-cell.act{background:var(--pg-act)}
+.pg-cell.on{background:none}
+.pg-cell.on::before{content:"";position:absolute;inset:max(1px, calc(var(--cs) * .06));border-radius:22%;
+  background:linear-gradient(160deg, hsl(var(--h) 95% 78%) 0%, hsl(var(--h) 88% 58%) 48%, hsl(var(--h) 80% 42%) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 0 6px hsl(var(--h) 90% 60% / .45)}
+.pg-cell.x::before,.pg-cell.x::after{background:var(--pg-x)}
+.pg-board.pg-done{border-color:#3A4784}
+@keyframes pg-wave{0%{transform:scale(1)}40%{transform:scale(1.28);filter:brightness(1.35)}100%{transform:scale(1)}}
+.pg-board.pg-done .pg-cell.on::before{animation:pg-wave .42s ease-out both;animation-delay:var(--d)}
+.pg-clue.act{background:color-mix(in srgb, #8A6BFF 22%, var(--cellbg))}
+@media (prefers-reduced-motion: reduce){.pg-board.pg-done .pg-cell.on::before{animation:none}}

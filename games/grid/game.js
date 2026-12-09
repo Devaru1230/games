@@ -8,8 +8,8 @@ const GAME = {
   name: "Ad Free Picture Grid",
   title: ["PICTURE","GRID"],
   icon: "🖼️",
-  version: "1.0",
-  changelog: [["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
+  version: "1.1",
+  changelog: [["1.1","A brighter look: a deep night board where filled squares are glowing gems, coloured from teal to pink across the picture, with sparkles and sounds when a line is done and a shimmer when the picture is complete."],["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
   blurb: "Number clues reveal a picture. Fill the squares that belong.",
   timer: true,
   daily: "medium",
@@ -118,6 +118,7 @@ const GAME = {
     b.style.left = (left+cw)+"px"; b.style.top = (top+ch)+"px"; b.style.width = (cs*n)+"px"; b.style.height = (cs*n)+"px";
     this.cells = [];
     for(let i=0;i<n*n;i++){ const c = document.createElement("div"); c.className = "pg-cell"; const r = Math.floor(i/n), k = i%n;
+      const t = (r + k) / Math.max(1, 2*n - 2); c.style.setProperty("--h", Math.round(165 + 175*t)); c.style.setProperty("--d", Math.round((r + k) * 18 * 10 / n)+"ms");
       if(k%5===4 && k<n-1) c.classList.add("br"); if(r%5===4 && r<n-1) c.classList.add("bb"); b.appendChild(c); this.cells.push(c); }
     wrap.append(colClues, rowClues, b); stage.appendChild(wrap); this.wrap = wrap;
     this.fillBtn = UL.ctrl({icon:"pencil", label:"Fill", onTap:()=>this.setTool("fill")});
@@ -189,6 +190,8 @@ const GAME = {
     if(nowDone.length && !this.pure()){
       nowDone.forEach(([kind, j])=>{ const els = []; for(let t=0;t<n;t++) els.push(this.cells[kind==="r" ? j*n+t : t*n+j]); UL.sweep(els, 14); });
       UL.buzz("act");
+      const last = this.cells[[...k.touched].pop()], hue = getComputedStyle(last).getPropertyValue("--h").trim() || "280";
+      UL.burst(last, ["hsl("+hue+" 90% 62%)", "#FFFFFF", "#FFD43B"], nowDone.length > 1 ? 16 : 9); UL.sfx(nowDone.length > 1 ? "combo" : "clear");
       const both = nowDone.some(d=>d[0]==="r") && nowDone.some(d=>d[0]==="c"), at = this.cells[[...k.touched].pop()];
       if(!this.solvedNow()) UL.praise(at, both ? 2 : 1);
     }
