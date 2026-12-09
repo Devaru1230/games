@@ -14,3 +14,32 @@
 .pr-card.got .pr-front svg{fill:var(--gold-deep);stroke:var(--gold-deep)}
 .pr-card:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 @media (prefers-reduced-motion: reduce){.pr-in{transition-duration:.01s}}
+
+/* 1.1: jewel look. A deep wine table, glossy coral card backs with a gold emblem,
+   bright cards with each shape in its own colour (the shape and count are still the real clue). */
+.pr-table{position:absolute;inset:0;border-radius:22px;
+  background:radial-gradient(130% 100% at 50% 0%, #4A1C3E 0%, #2E1128 60%, #1E0A1A 100%);
+  box-shadow:inset 0 0 0 3px #5E2A50, 0 10px 24px rgba(30,8,26,.35)}
+.pr-grid{--pr-s0:#FF4D5E; --pr-s1:#2F8BFF; --pr-s2:#FF8A1F; --pr-s3:#12C7A0; --pr-s4:#F5B700; --pr-s5:#9A5BFF; --pr-s6:#3DBE4E; --pr-s7:#F2378F;
+  --pr-gold:#FFC93C}
+.pr-card{margin:4px}
+.pr-back,.pr-front{border-radius:14px}
+.pr-back{border:0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.0) 0 30%, transparent 31%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.10) 0 2px, transparent 2px 11px),
+    linear-gradient(160deg, #FF7A6B 0%, #F0457A 55%, #B42A6E 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(60,0,30,.35), 0 3px 0 rgba(0,0,0,.3)}
+.pr-back::after{width:30%;border:0;background:radial-gradient(circle at 35% 30%, #FFF2B8 0%, var(--pr-gold) 45%, #D18A00 100%);
+  box-shadow:0 0 0 3px rgba(255,255,255,.35), 0 0 10px rgba(255,201,60,.6)}
+.pr-front{border:0;background:linear-gradient(180deg, #FFFFFF 0%, #FFF6EC 100%);
+  box-shadow:inset 0 -3px 0 rgba(90,40,60,.18), 0 3px 0 rgba(0,0,0,.3)}
+.pr-front svg{fill:var(--pr-c);stroke:var(--pr-c);filter:drop-shadow(0 2px 0 rgba(0,0,0,.18))}
+.pr-front svg.pr-s0{--pr-c:var(--pr-s0)} .pr-front svg.pr-s1{--pr-c:var(--pr-s1)} .pr-front svg.pr-s2{--pr-c:var(--pr-s2)} .pr-front svg.pr-s3{--pr-c:var(--pr-s3)}
+.pr-front svg.pr-s4{--pr-c:var(--pr-s4)} .pr-front svg.pr-s5{--pr-c:var(--pr-s5)} .pr-front svg.pr-s6{--pr-c:var(--pr-s6)} .pr-front svg.pr-s7{--pr-c:var(--pr-s7)}
+.pr-card.got .pr-front{border:0;background:linear-gradient(180deg, #FFFDF0 0%, #FFF0C4 100%);
+  box-shadow:inset 0 0 0 3px var(--pr-gold), 0 0 14px rgba(255,201,60,.65), 0 3px 0 rgba(0,0,0,.3)}
+.pr-card.got .pr-front svg{fill:var(--pr-c);stroke:var(--pr-c)}
+.pr-card.miss .pr-front{box-shadow:inset 0 0 0 3px #B8A2B4, 0 3px 0 rgba(0,0,0,.3)}
+.pr-card:focus-visible{outline:2px solid var(--pr-gold)}
