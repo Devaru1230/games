@@ -205,6 +205,26 @@ canvas{width:100%;height:auto;display:block}
 .pg-opt{display:block;margin:8px auto 0;border:1px solid var(--line);background:var(--cellbg);color:var(--muted);border-radius:var(--radius);
   font-family:'JetBrains Mono',monospace;font-size:11px;padding:9px 14px;min-height:40px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.pg-board.pg-done,.pg-board.pg-done .pg-cell{transition:none}}
+
+/* 1.1: jewel look. A deep night board; filled squares are glossy gems whose colour flows from teal through violet
+   to pink across the board, so the finished picture glows. Filled versus crossed is still shape, not colour. */
+.pg-board{--pg-bg:#1A2142; --pg-line:rgba(255,255,255,.07); --pg-thick:rgba(255,255,255,.30); --pg-x:#8E9CD0; --pg-act:rgba(255,255,255,.10);
+  background:radial-gradient(130% 100% at 50% 0%, #26305C 0%, var(--pg-bg) 70%);
+  border:2px solid #3A4784;border-radius:8px;overflow:hidden;box-shadow:0 10px 24px rgba(10,14,40,.35)}
+.pg-cell{border-right:1px solid var(--pg-line);border-bottom:1px solid var(--pg-line)}
+.pg-cell.br{border-right:2px solid var(--pg-thick)}
+.pg-cell.bb{border-bottom:2px solid var(--pg-thick)}
+.pg-cell.act{background:var(--pg-act)}
+.pg-cell.on{background:none}
+.pg-cell.on::before{content:"";position:absolute;inset:max(1px, calc(var(--cs) * .06));border-radius:22%;
+  background:linear-gradient(160deg, hsl(var(--h) 95% 78%) 0%, hsl(var(--h) 88% 58%) 48%, hsl(var(--h) 80% 42%) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 0 6px hsl(var(--h) 90% 60% / .45)}
+.pg-cell.x::before,.pg-cell.x::after{background:var(--pg-x)}
+.pg-board.pg-done{border-color:#3A4784}
+@keyframes pg-wave{0%{transform:scale(1)}40%{transform:scale(1.28);filter:brightness(1.35)}100%{transform:scale(1)}}
+.pg-board.pg-done .pg-cell.on::before{animation:pg-wave .42s ease-out both;animation-delay:var(--d)}
+.pg-clue.act{background:color-mix(in srgb, #8A6BFF 22%, var(--cellbg))}
+@media (prefers-reduced-motion: reduce){.pg-board.pg-done .pg-cell.on::before{animation:none}}
 /* ==== GAME STYLES END ==== */
 </style>
 </head>
@@ -810,8 +830,8 @@ const GAME = {
   name: "Ad Free Picture Grid",
   title: ["PICTURE","GRID"],
   icon: "🖼️",
-  version: "1.0",
-  changelog: [["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
+  version: "1.1",
+  changelog: [["1.1","A brighter look: a deep night board where filled squares are glowing gems, coloured from teal to pink across the picture, with sparkles and sounds when a line is done and a shimmer when the picture is complete."],["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
   blurb: "Number clues reveal a picture. Fill the squares that belong.",
   timer: true,
   daily: "medium",
@@ -920,6 +940,7 @@ const GAME = {
     b.style.left = (left+cw)+"px"; b.style.top = (top+ch)+"px"; b.style.width = (cs*n)+"px"; b.style.height = (cs*n)+"px";
     this.cells = [];
     for(let i=0;i<n*n;i++){ const c = document.createElement("div"); c.className = "pg-cell"; const r = Math.floor(i/n), k = i%n;
+      const t = (r + k) / Math.max(1, 2*n - 2); c.style.setProperty("--h", Math.round(165 + 175*t)); c.style.setProperty("--d", Math.round((r + k) * 18 * 10 / n)+"ms");
       if(k%5===4 && k<n-1) c.classList.add("br"); if(r%5===4 && r<n-1) c.classList.add("bb"); b.appendChild(c); this.cells.push(c); }
     wrap.append(colClues, rowClues, b); stage.appendChild(wrap); this.wrap = wrap;
     this.fillBtn = UL.ctrl({icon:"pencil", label:"Fill", onTap:()=>this.setTool("fill")});
@@ -991,6 +1012,8 @@ const GAME = {
     if(nowDone.length && !this.pure()){
       nowDone.forEach(([kind, j])=>{ const els = []; for(let t=0;t<n;t++) els.push(this.cells[kind==="r" ? j*n+t : t*n+j]); UL.sweep(els, 14); });
       UL.buzz("act");
+      const last = this.cells[[...k.touched].pop()], hue = getComputedStyle(last).getPropertyValue("--h").trim() || "280";
+      UL.burst(last, ["hsl("+hue+" 90% 62%)", "#FFFFFF", "#FFD43B"], nowDone.length > 1 ? 16 : 9); UL.sfx(nowDone.length > 1 ? "combo" : "clear");
       const both = nowDone.some(d=>d[0]==="r") && nowDone.some(d=>d[0]==="c"), at = this.cells[[...k.touched].pop()];
       if(!this.solvedNow()) UL.praise(at, both ? 2 : 1);
     }
