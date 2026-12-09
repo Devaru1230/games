@@ -24,3 +24,24 @@
 .so-opt{display:block;margin:8px auto 0;border:1px solid var(--line);background:var(--cellbg);color:var(--muted);border-radius:var(--radius);
   font-family:'JetBrains Mono',monospace;font-size:11px;padding:9px 14px;min-height:40px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.so-card{transition-duration:.01s}}
+
+/* 1.1: jewel look. A deep emerald table, glossy sapphire card backs with a gold badge, crisp white faces.
+   Four-colour mode gives every suit its own bright colour; the suit shapes still differ. */
+.so-wrap{--suit-r:#E3263F;--suit-b:#1B1E2C;--so-s2:#F07A10;--so-s3:#1F6FE0;border-radius:18px;
+  background:radial-gradient(120% 90% at 50% 10%, #17775F 0%, #0D5545 55%, #073A30 100%);
+  box-shadow:inset 0 0 0 3px #1D8A6E, inset 0 0 40px rgba(0,0,0,.35)}
+.so-slot{border:1.5px dashed rgba(255,255,255,.35);background:rgba(0,0,0,.12)}
+.so-slot.recycle::after{color:rgba(255,255,255,.6)}
+.so-card{border:0;
+  background:
+    radial-gradient(circle at 50% 50%, #FFE38A 0 13%, #E0A21A 14% 19%, transparent 20%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.12) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #4F7DFF 0%, #2E4FD6 50%, #1E2E95 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.55), 0 2px 3px rgba(0,0,0,.35)}
+.so-card.up{background:linear-gradient(180deg, #FFFFFF 0%, #F6F3EC 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 2px 3px rgba(0,0,0,.35)}
+.so-wrap.four .so-card.s0{color:var(--suit-b);fill:var(--suit-b)} .so-wrap.four .so-card.s1{color:var(--suit-r);fill:var(--suit-r)}
+.so-wrap.four .so-card.s2{color:var(--so-s2);fill:var(--so-s2)} .so-wrap.four .so-card.s3{color:var(--so-s3);fill:var(--so-s3)}
+.so-card.lift{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 10px 18px rgba(0,0,0,.45)}
+.so-card.hintme{box-shadow:0 0 0 3px #FFD43B, 0 0 14px #FFD43B}
+.so-dealing{color:rgba(255,255,255,.8)}
