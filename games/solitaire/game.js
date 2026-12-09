@@ -14,8 +14,8 @@ const GAME = {
   name: "Ad Free Solitaire",
   title: ["SOLI","TAIRE"],
   icon: "♠️",
-  version: "1.0",
-  changelog: [["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
+  version: "1.1",
+  changelog: [["1.1","A brighter look: a deep green table, glossy blue card backs with a gold badge, brighter four-colour suits, and sparkles when a card goes home or a suit is complete."],["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
   blurb: "Build the four suits from ace to king.",
   timer: true,
   daily: "one",
@@ -196,7 +196,10 @@ const GAME = {
     this.render(); UL.buzz(r.flip ? "act" : "tap");
     const lastEl = this.els[r.moved[r.moved.length-1] ?? s.waste[s.waste.length-1]];
     if(m.t==="w2f" || m.t==="t2f"){ UL.pop(lastEl);
-      const si = soSuit(r.moved[0]); if(!doneBefore[si] && s.found[si].length===13 && !this.won(s)){ UL.sweep(s.found[si].map(c=>this.els[c]).reverse().slice(0,6), 30); UL.praise(lastEl, 3); } }
+      const si = soSuit(r.moved[0]), col = ["#FFD43B","#FF5C7A","#FF9A2E","#5EC8FF"][si];
+      if(!doneBefore[si] && s.found[si].length===13 && !this.won(s)){ UL.sweep(s.found[si].map(c=>this.els[c]).reverse().slice(0,6), 30); UL.praise(lastEl, 3);
+        UL.burst(lastEl, [col, "#FFD43B", "#FFFFFF"], 22); UL.sfx("combo"); }
+      else if(!quiet) setTimeout(()=>UL.burst(lastEl, [col, "#FFFFFF"], 6), 170); }
     if(!quiet && !this.won(s)){
       if(m.t==="t2t" && r.moved.length >= 4) UL.praise(lastEl, 2);
       else if((m.t==="t2t" || m.t==="t2f") && !emptyBefore[m.from] && !s.tab[m.from].length) UL.praise(lastEl, 1);
