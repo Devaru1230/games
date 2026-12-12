@@ -14,8 +14,8 @@ const GAME = {
   name: "Ad Free Solitaire",
   title: ["SOLI","TAIRE"],
   icon: "♠️",
-  version: "1.2",
-  changelog: [["1.2","Auto-complete: once every card is face up, the rest fly home on their own in a quick ripple (or with a tap, if you prefer). A clearer win screen. Fixes: the pause screen now always shows above the cards, and a card no longer flashes in the corner as it goes home."],["1.1","A brighter look: a deep green table, glossy blue card backs with a gold badge, brighter four-colour suits, and sparkles when a card goes home or a suit is complete."],["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
+  version: "1.3",
+  changelog: [["1.3","After a win the cards tumble off the table, then gather back into one neat deck in the first square."],["1.2","Auto-complete: once every card is face up, the rest fly home on their own in a quick ripple (or with a tap, if you prefer). A clearer win screen. Fixes: the pause screen now always shows above the cards, and a card no longer flashes in the corner as it goes home."],["1.1","A brighter look: a deep green table, glossy blue card backs with a gold badge, brighter four-colour suits, and sparkles when a card goes home or a suit is complete."],["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
   blurb: "Build the four suits from ace to king.",
   timer: true,
   daily: "one",
@@ -132,7 +132,7 @@ const GAME = {
   /* ---------- game ---------- */
   start({level, restore}){
     this.lvl = level; this.ending = false; this.drag = null; this.hinted = null; this.token = null;
-    this.autoRun = false; this.autoWait = null; this.done = false;
+    this.autoRun = false; this.autoWait = null; this.done = false; this.gathered = false;
     if(restore){ this.st = JSON.parse(JSON.stringify(restore)); this.boot();
       // left during auto-complete or the win moment: on return, finish and show the win screen (after the shell restores the clock and score)
       if(this.st.auto || this.won(this.st)) setTimeout(()=>{ if(this.st && !this.ending){ if(UL.cur && UL.cur.paused && !UL.cur.over){ const b = document.getElementById("resumeBtn"); if(b) b.click(); } this.st.auto = 1; this.autoInstant(true); } }, 0);
@@ -186,6 +186,7 @@ const GAME = {
   },
   /* where every card sits; face-down and face-up overlaps squeeze so a long column still fits */
   render(instant){
+    if(this.gathered) return this.gather(true);
     const s = this.st, L = this.L, pos = new Array(52);
     // slots: stock, waste, 4 foundations, 7 columns
     const place = (el, x, y) => { el.style.transform = "translate("+x+"px,"+y+"px)"; };
@@ -208,7 +209,7 @@ const GAME = {
   hud(){
     const s = this.st, left = UL.isPro() ? "∞" : Math.max(0, this.FREE_UNDOS - s.undosUsed);
     UL.setStat("Moves <b>"+s.moves+"</b>");
-    this.undoBtn.setLabel("Undo "+left); this.undoBtn.classList.toggle("dim", !s.undo.length || left===0);
+    this.undoBtn.setLabel("Undo "+left); this.undoBtn.classList.toggle("dim", !s.undo.length || left===0 || !!s.auto || this.ending);
     const offer = !s.auto && !this.ending && !UL.kv("autogo", true) && this.canAuto(s);
     this.autoBtn.classList.toggle("show", offer); this.optRow.style.display = offer ? "none" : "";
     this.endBtn.style.display = this.stuck(s) && !this.won(s) ? "" : "none";
@@ -370,8 +371,9 @@ const GAME = {
     const title = (UL.cur.daily ? "Daily #"+UL.cur.daily+" solved" : "Solved")+" in "+UL.fmtTime(sec);
     const line = "All 52 cards home in "+s.moves+" moves";
     const cur = UL.cur;
-    const finish = () => { if(this.done || UL.cur !== cur || this.st !== s) return; this.done = true; if(this.cascade){ this.cascade.remove(); this.cascade = null; } UL.cur.paused = false; UL.end({won:true, title, line}); };
-    if(quick || this.calm()){ this.render(true); finish(); return; }
+    const finish = () => { if(this.done || UL.cur !== cur || this.st !== s) return; this.done = true; if(this.cascade){ this.cascade.remove(); this.cascade = null; }
+      if(!this.gathered) this.gather(true); UL.cur.paused = false; UL.end({won:true, title, line}); };
+    if(quick || this.calm()){ this.gather(true); finish(); return; }
     setTimeout(()=>{ if(this.done || UL.cur !== cur) return;
       const mid = this.els[s.found[1][12]];
       if(s.undosUsed === 0 || (lvl.parMoves && s.moves <= lvl.parMoves)) UL.praise(mid, 4); else UL.milestone(mid, "All home!");
@@ -381,8 +383,21 @@ const GAME = {
         el.style.transition = "transform 1.1s cubic-bezier(.5,0,.9,.6), opacity 1.1s"; el.style.transitionDelay = (k*55 + si*30)+"ms";
         el.style.transform = "translate("+(p.x + (si-1.5)*44)+"px,"+(this.L.S + 40)+"px) rotate("+((si%2?1:-1)*(20 + k*3))+"deg)"; el.style.opacity = "0"; }));
       const skip = e => { e.preventDefault(); finish(); };
-      cascade.addEventListener("pointerdown", skip); setTimeout(finish, 1700);
+      cascade.addEventListener("pointerdown", skip);
+      setTimeout(()=>{ if(!this.done && UL.cur === cur) this.gather(false); }, 950); setTimeout(finish, 1750);
     }, 200);
+  },
+  /* the finished table: all 52 cards back in one face-down deck in the first square, ace of spades on the bottom */
+  gather(instant){
+    this.gathered = true; const L = this.L, order = [].concat(...this.st.found);
+    order.forEach((c, i)=>{ const e = this.els[c], x = L.x(0) + Math.min(i, 51)*0.06, y = L.top - Math.min(i, 51)*0.12;
+      e.classList.remove("up", "so-land", "hintme"); e.classList.toggle("so-pile", i < 49); e.style.zIndex = 10 + i; e.style.transitionDelay = "";
+      if(instant){ e.style.transition = "none"; e.style.opacity = ""; e.style.transform = "translate("+x+"px,"+y+"px)"; void e.offsetWidth; e.style.transition = ""; return; }
+      // come back in from below the table, one after another, and settle on the pile
+      e.style.transition = "none"; e.style.opacity = "0"; e.style.transform = "translate("+(L.x(3))+"px,"+(L.S + 60)+"px) rotate("+(i%2 ? 14 : -14)+"deg)"; void e.offsetWidth;
+      e.style.transition = "transform 380ms cubic-bezier(.2,.8,.3,1), opacity 160ms"; e.style.transitionDelay = (i*7)+"ms";
+      e.style.opacity = ""; e.style.transform = "translate("+x+"px,"+y+"px)"; });
+    if(!instant) setTimeout(()=>{ if(this.gathered){ UL.sfx("place"); } }, 52*7 + 200);
   },
   onResume(){ const s = this.st; if(s && s.auto && !this.ending && !this.autoRun) this.runAuto(); },
   onPause(){ if(this.drag){ this.drag = null; this.render(); } },

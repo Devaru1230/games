@@ -27,6 +27,10 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     await c.route('**', r=>{ const u=r.request().url(); if(!u.startsWith('file:')&&!u.startsWith('data:')){ext.push(u);return r.abort();} r.continue(); });
     await c.addInitScript(init, {pro:!!pro, mute:!!mute}); const p = await c.newPage(); p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
     await p.goto(F); await p.waitForTimeout(400); await p.evaluate(()=>document.querySelectorAll('.veil.show').forEach(v=>v.classList.remove('show'))); return {c, p}; };
+  /* reload like a player coming back. Returns false if the test browser itself lost this page's storage writes (a marker written just before is gone too). */
+  const reloadKept = async p => { const mark=String(Math.random()); await p.evaluate(m=>localStorage.setItem("ul_probe",m), mark); await p.waitForTimeout(300); await p.reload();
+    for(let i=0;i<100;i++){ if(await p.evaluate(()=>!!(window.UL && UL.cur && UL.cur.over))) break; await p.waitForTimeout(50); }
+    const kept = await p.evaluate(m=>localStorage.getItem("ul_probe")===m, mark); if(!kept) console.log("      (the test browser dropped its storage on that reload; trying again)"); return kept; };
   const tapCard = async (p, c) => { const xy = await p.evaluate(c=>{ const r=GAME.els[c].getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height*0.7}; }, c); await p.mouse.click(xy.x, xy.y); };
   const tapAt = async (p, c) => { const xy = await p.evaluate(c=>{ const r=GAME.els[c].getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height*0.7}; }, c); await p.touchscreen.tap(xy.x, xy.y); };
 
@@ -85,11 +89,19 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     ok("score = before + 5 for the turned card + 10 per card home + time bonus", end.score===before.score+5+310+(600-end.sec), before.score+" → "+end.score);
     ok("then the win screen: time, moves, score; recorded for Trends", end.over && end.veil && /^Solved in 0?1:3\d$/.test(end.title) && /71 moves/.test(end.detail) && end.rec && end.rec.w===1 && end.rec.sc===end.score, end.title+" · "+end.detail);
     console.log("      share text: "+String(end.share).replace(/\n/g," / "));
+    const deck = await p.evaluate(()=>{ const L=GAME.L, w=GAME.wrap.getBoundingClientRect();
+      return GAME.els.every(e=>{ const r=e.getBoundingClientRect(); return !e.classList.contains("up") && Math.abs(r.left-w.left-L.x(0))<6 && Math.abs(r.top-w.top-L.top)<10 && getComputedStyle(e).opacity==="1"; }); });
+    ok("after the tumble, all 52 cards gather back face down into one deck in the first square", deck);
+    await p.click('#endClose').catch(()=>{}); await p.waitForTimeout(200); await p.setViewportSize({width:400,height:860}); await p.waitForTimeout(200);
+    ok("the deck stays put after closing the result and turning or resizing the phone", await p.evaluate(()=>{ const L=GAME.L, w=GAME.wrap.getBoundingClientRect(); return GAME.els.every(e=>{ const r=e.getBoundingClientRect(); return Math.abs(r.left-w.left-L.x(0))<6 && !e.classList.contains("up"); }); }));
+    await p.setViewportSize({width:412,height:860});
     ok("undo is not possible after the win", await p.evaluate(()=>{ const n=JSON.stringify(GAME.st.found); GAME.undoMove(); return JSON.stringify(GAME.st.found)===n && GAME.won(GAME.st); }));
     // a tap skips the celebration
     await p.evaluate(`(${nearWon.toString()})("one")`); await p.evaluate(()=>{ GAME.st.tab[4]=[GAME.st.tab[4][0]]; GAME.st.down[4]=0; GAME.st.found[1].push(17); GAME.render(true); GAME.maybeAuto(); });
     for(let i=0;i<120;i++){ if(await p.evaluate(()=>!!document.querySelector('.so-cascade'))) break; await p.waitForTimeout(50); }
     await p.mouse.click(206, 300); const t1=Date.now(); for(let i=0;i<40;i++){ if(await p.evaluate(()=>UL.cur.over)) break; await p.waitForTimeout(25); }
+    await p.waitForTimeout(100);
+    ok("after skipping, the cards are already back in one deck", await p.evaluate(()=>GAME.gathered && GAME.els.every(e=>!e.classList.contains("up") && getComputedStyle(e).opacity==="1")));
     ok("a tap during the celebration skips straight to the result", await p.evaluate(()=>UL.cur.over && !document.querySelector('.so-cascade')), (Date.now()-t1)+"ms");
     await c.close(); }
 
@@ -121,7 +133,7 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     for(let i=0;i<120;i++){ if(await p.evaluate(()=>GAME.won(GAME.st))) break; await p.waitForTimeout(50); }
     const r = await p.evaluate(()=>({won:GAME.won(GAME.st), moves:GAME.st.moves, stock:GAME.st.stock.length, waste:GAME.st.waste.length}));
     ok("draw three: it turns the deck itself and plays those cards home too (the turn counts as a move)", r.won && r.moves===m0+1+30+3+1 && !r.stock && !r.waste, m0+" → "+r.moves+" moves");
-    await p.waitForTimeout(3200); ok("draw three: win screen", await p.evaluate(()=>UL.cur.over && document.getElementById('endVeil').classList.contains('show')));
+    await p.waitForTimeout(3800); ok("draw three: win screen", await p.evaluate(()=>UL.cur.over && document.getElementById('endVeil').classList.contains('show')));
     await c.close(); }
 
   // ---- reduced motion ----
@@ -129,17 +141,19 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     await p.evaluate(`(${nearWon.toString()})("one")`); await tapCard(p, 17); const t0=Date.now();
     for(let i=0;i<80;i++){ if(await p.evaluate(()=>UL.cur.over)) break; await p.waitForTimeout(25); }
     const r = await p.evaluate(()=>({over:UL.cur.over, won:GAME.won(GAME.st), cascade:!!document.querySelector('.so-cascade'), moves:GAME.st.moves, score:UL.cur.score}));
-    ok("reduced motion: the cards go home at once, no tumbling cards, straight to the result", r.over && r.won && !r.cascade && Date.now()-t0<800 && r.moves===71, (Date.now()-t0)+"ms, "+r.moves+" moves, score "+r.score);
+    ok("reduced motion: the cards go home at once, no tumbling cards, straight to the result and the deck", r.over && r.won && !r.cascade && await p.evaluate(()=>GAME.gathered) && Date.now()-t0<800 && r.moves===71, (Date.now()-t0)+"ms, "+r.moves+" moves, score "+r.score);
     await c.close(); }
 
   // ---- leaving mid auto-complete, and pausing ----
-  { const {c, p} = await page();
-    await p.evaluate(`(${nearWon.toString()})("one")`); await tapCard(p, 17); await p.waitForTimeout(700);
-    const mid = await p.evaluate(()=>({home:GAME.st.found.reduce((a,f)=>a+f.length,0), auto:GAME.st.auto, score:UL.cur.score}));
-    await p.reload(); for(let i=0;i<100;i++){ if(await p.evaluate(()=>!!(window.UL && UL.cur && UL.cur.over))) break; await p.waitForTimeout(50); }
-    const r = await p.evaluate(()=>({over:UL.cur.over, won:GAME.won(GAME.st), pause:document.getElementById('pauseVeil').classList.contains('show'), recs:UL.kv("records",[]), score:UL.cur.score, moves:GAME.st.moves}));
-    await p.waitForTimeout(1300); const veil = await p.evaluate(()=>document.getElementById('endVeil').classList.contains('show'));
-    ok("left halfway ("+mid.home+" of 52 home): on return the game finishes and shows the win screen", mid.auto===1 && mid.home<52 && r.over && r.won && !r.pause && veil && r.recs.length===1 && r.moves===71, "score "+r.score);
+  { let c, p;
+    for(let attempt=0; attempt<4; attempt++){ if(c) await c.close(); ({c, p} = await page());
+      await p.evaluate(`(${nearWon.toString()})("one")`); await tapCard(p, 17); await p.waitForTimeout(700);
+      const mid = await p.evaluate(()=>({home:GAME.st.found.reduce((a,f)=>a+f.length,0), auto:GAME.st.auto, score:UL.cur.score}));
+      if(!await reloadKept(p)) continue;
+      const r = await p.evaluate(()=>({over:UL.cur.over, won:GAME.won(GAME.st), pause:document.getElementById('pauseVeil').classList.contains('show'), recs:UL.kv("records",[]), score:UL.cur.score, moves:GAME.st.moves}));
+      await p.waitForTimeout(1300); const veil = await p.evaluate(()=>document.getElementById('endVeil').classList.contains('show'));
+      ok("left halfway ("+mid.home+" of 52 home): on return the game finishes and shows the win screen", mid.auto===1 && mid.home<52 && r.over && r.won && !r.pause && veil && r.recs.length===1 && r.moves===71, "score "+r.score);
+      break; }
     // pause in the middle: it waits, then carries on after Resume
     await p.evaluate(`(${nearWon.toString()})("one")`); await tapCard(p, 17); await p.waitForTimeout(500);
     await p.evaluate(()=>{ Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange')); });
@@ -151,10 +165,15 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     ok("paused halfway: the cards wait, and carry on after Resume", h1===h2 && h1<52 && await p.evaluate(()=>GAME.won(GAME.st)), h1+" home while paused");
     await p.waitForTimeout(3000);
     // left during the celebration itself
-    await p.evaluate(`(${nearWon.toString()})("one")`); const n0 = await p.evaluate(()=>UL.kv("records",[]).length); await tapCard(p, 17);
-    for(let i=0;i<200;i++){ if(await p.evaluate(()=>!!document.querySelector('.so-cascade'))) break; await p.waitForTimeout(20); }
-    const inCel = await p.evaluate(()=>!!document.querySelector('.so-cascade') && !UL.cur.over); await p.reload(); for(let i=0;i<100;i++){ if(await p.evaluate(()=>!!(window.UL && UL.cur && UL.cur.over))) break; await p.waitForTimeout(50); }
-    ok("left during the celebration: on return the win is recorded once and shown", inCel && await p.evaluate(n0=>UL.cur.over && UL.kv("records",[]).length===n0+1 && GAME.won(GAME.st), n0));
+    for(let attempt=0; attempt<4; attempt++){
+      await p.evaluate(`(${nearWon.toString()})("one")`); const n0 = await p.evaluate(()=>UL.kv("records",[]).length); await tapCard(p, 17);
+      for(let i=0;i<200;i++){ if(await p.evaluate(()=>!!document.querySelector('.so-cascade'))) break; await p.waitForTimeout(20); }
+      const inCel = await p.evaluate(()=>!!document.querySelector('.so-cascade') && !UL.cur.over);
+      const mark=String(Math.random()); await p.evaluate(m=>localStorage.setItem("ul_probe",m), mark); await p.reload();
+      for(let i=0;i<100;i++){ if(await p.evaluate(()=>!!(window.UL && UL.cur && UL.cur.over))) break; await p.waitForTimeout(50); }
+      if(!await p.evaluate(m=>localStorage.getItem("ul_probe")===m, mark)){ console.log("      (the test browser dropped its storage on that reload; trying again)"); continue; }
+      ok("left during the celebration: on return the win is recorded once and shown", inCel && await p.evaluate(n0=>UL.cur.over && UL.kv("records",[]).length===n0+1 && GAME.won(GAME.st), n0));
+      break; }
     await c.close(); }
 
   // ---- a small Android phone, by touch ----
@@ -168,8 +187,9 @@ const nearWon = (lvl, variant) => { UL.start(lvl,{seed:11}); const C=(r,su)=>su*
     const bb = await p.evaluate(()=>{ const r=document.querySelector('.so-autobtn').getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2}; });
     await p.touchscreen.tap(bb.x, bb.y); await p.waitForTimeout(1200); if(rec) await p.screenshot({path:path.join(rec,"so-auto-mid.png")});
     for(let i=0;i<120;i++){ if(await p.evaluate(()=>GAME.won(GAME.st))) break; await p.waitForTimeout(50); }
-    await p.waitForTimeout(3400); if(rec) await p.screenshot({path:path.join(rec,"so-auto-end.png")});
+    await p.waitForTimeout(3900); if(rec) await p.screenshot({path:path.join(rec,"so-auto-end.png")}); 
     ok("360x640 phone: tapping the button by touch finishes the game to the win screen", await p.evaluate(()=>UL.cur.over && document.getElementById('endVeil').classList.contains('show')));
+    await p.click("#endClose").catch(()=>{}); await p.waitForTimeout(600); if(rec) await p.screenshot({path:path.join(rec,"so-auto-deck.png")});
     await c.close(); }
 
   ok("nothing fetched from the network", ext.length===0, ext.join(","));
