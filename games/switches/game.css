@@ -1,0 +1,26 @@
+/* Ad Free Switches. Our own palette: a deep violet board, dark glass squares when off, glowing amber when on.
+   On squares also show a filled dot (three-state: dim shows a ring, bright a filled dot), so colour is never the only clue. */
+.sw-board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;
+  grid-template-columns:repeat(var(--n), var(--cs));grid-auto-rows:var(--cs);gap:var(--gap);padding:12px;border-radius:20px;
+  --sw-off:rgba(255,255,255,.07); --sw-hi:#FFF4C2; --sw-mid:#FFC93C; --sw-lo:#E8890C; --sw-glow:rgba(255,190,50,.65);
+  --sw-dim-hi:#F3D7A0; --sw-dim-lo:#B77A2A; --sw-dot:#5A2E00;
+  background:radial-gradient(130% 100% at 50% 0%, #2E1F63 0%, #1B1240 60%, #120B2E 100%);
+  box-shadow:inset 0 0 0 3px #3E2C85, 0 10px 24px rgba(14,8,40,.4)}
+.sw-cell{position:relative;width:var(--cs);height:var(--cs);padding:0;border:0;border-radius:24%;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  background:var(--sw-off);box-shadow:inset 0 2px 5px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06);transition:background .12s, box-shadow .12s}
+.sw-cell i{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(0);transition:transform .12s;background:var(--sw-dot)}
+.sw-cell.bright{background:radial-gradient(circle at 38% 32%, var(--sw-hi) 0%, var(--sw-mid) 42%, var(--sw-lo) 100%);
+  box-shadow:0 0 calc(var(--cs) * .35) var(--sw-glow), inset 0 2px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(120,50,0,.35)}
+.sw-cell.bright i{transform:translate(-50%,-50%) scale(1)}
+.sw-cell.dim{background:radial-gradient(circle at 38% 32%, var(--sw-dim-hi) 0%, var(--sw-dim-lo) 100%);
+  box-shadow:0 0 calc(var(--cs) * .14) rgba(255,190,50,.3), inset 0 2px 0 rgba(255,255,255,.35)}
+.sw-cell.dim i{transform:translate(-50%,-50%) scale(1);background:none;border:max(2px, calc(var(--cs) * .05)) solid var(--sw-dot);box-sizing:border-box}
+.sw-cell:focus-visible{outline:2px solid #FFD86A;outline-offset:2px}
+@keyframes sw-pop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+.sw-cell.sw-flip{animation:sw-pop .12s ease-out both}
+@keyframes sw-hintk{0%,100%{box-shadow:0 0 0 3px #B98BFF, 0 0 10px #B98BFF}50%{box-shadow:0 0 0 5px #D9C2FF, 0 0 22px #B98BFF}}
+.sw-cell.sw-hint{animation:sw-hintk .9s ease-in-out infinite}
+.sw-cell.sw-hint::after{content:"";position:absolute;inset:-4px;border-radius:28%;border:2px dashed #E4D4FF;pointer-events:none}
+@keyframes sw-rip{0%{transform:scale(1);background:#FFE38A}40%{transform:scale(.82)}100%{transform:scale(1)}}
+.sw-done .sw-cell.sw-ripple{animation:sw-rip .42s ease-out both}
+@media (prefers-reduced-motion: reduce){.sw-cell.sw-flip,.sw-done .sw-cell.sw-ripple{animation:none}.sw-cell.sw-hint{animation:none;box-shadow:0 0 0 4px #B98BFF}}
