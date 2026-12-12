@@ -78,10 +78,10 @@ const F='file://'+path.resolve(__dirname,'../out/solitaire.html');
 
   // ---- a won game through the real game functions, then auto-finish ----
   const win = await p.evaluate(async()=>{ UL.start("one",{seed:0}); let sol=null, seed=0; for(;seed<40 && !sol;seed++){ UL.start("one",{seed}); sol=GAME.solve(GAME.st, 60000); }
-    let finishShown=false; for(const m of sol){ if(GAME.allOpen(GAME.st)){ finishShown=GAME.finBtn.style.display!=="none"; break; } if(!GAME.doMove(m,true)) return {bad:"move refused "+JSON.stringify(m)}; }
-    if(!GAME.won(GAME.st)) GAME.autoFinish(); await new Promise(r=>setTimeout(r,8000));
+    UL.setKv("autogo", false); let finishShown=false; for(const m of sol){ if(GAME.canAuto(GAME.st)){ finishShown=GAME.autoBtn.classList.contains("show"); break; } if(!GAME.doMove(m,true)) return {bad:"move refused "+JSON.stringify(m)}; }
+    if(!GAME.won(GAME.st)) GAME.autoBtn.click(); await new Promise(r=>setTimeout(r,8000)); UL.setKv("autogo", true);
     return {won:GAME.won(GAME.st), finishShown, over:UL.cur.over, title:document.getElementById('endTitle').textContent, detail:document.getElementById('endDetail').textContent, recs:UL.kv("records",[]), share:UL.cur.shareTxt}; });
-  ok("a solver's winning moves replay in the game; Finish appears when every card is face up and plays it out", win.won && win.over && win.finishShown && win.title==="Solved", (win.bad||"")+" "+win.detail);
+  ok("a solver's winning moves replay in the game; Auto-complete appears when the rest can play itself and plays it out", win.won && win.over && win.finishShown && /^Solved in /.test(win.title), (win.bad||"")+" "+win.detail);
   ok("the win is recorded", win.recs && win.recs.length===1 && win.recs[0].w===1);
   console.log("      share text: "+String(win.share).replace(/\n/g," / "));
   await p.waitForTimeout(600); await p.click('#endClose').catch(()=>{}); await p.click('#tabTrends'); await p.waitForTimeout(200);

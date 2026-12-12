@@ -14,8 +14,8 @@ const GAME = {
   name: "Ad Free Solitaire",
   title: ["SOLI","TAIRE"],
   icon: "♠️",
-  version: "1.1",
-  changelog: [["1.1","A brighter look: a deep green table, glossy blue card backs with a gold badge, brighter four-colour suits, and sparkles when a card goes home or a suit is complete."],["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
+  version: "1.2",
+  changelog: [["1.2","Auto-complete: once every card is face up, the rest fly home on their own in a quick ripple (or with a tap, if you prefer). A clearer win screen. Fixes: the pause screen now always shows above the cards, and a card no longer flashes in the corner as it goes home."],["1.1","A brighter look: a deep green table, glossy blue card backs with a gold badge, brighter four-colour suits, and sparkles when a card goes home or a suit is complete."],["1.0","First release: draw one, draw three and winnable-only deals, a Daily deal, undo, hints and auto-finish."]],
   blurb: "Build the four suits from ace to king.",
   timer: true,
   daily: "one",
@@ -76,6 +76,23 @@ const GAME = {
   },
   won(st){ return st.found.every(f=>f.length === 13); },
   allOpen(st){ return !st.stock.length && !st.waste.length && st.tab.every((t,c)=>st.down[c]===0 || !t.length); },
+  /* auto-complete: with every column face up, play home the lowest card that can go (deck cards too, turning the deck when nothing is ready).
+     Returns the exact moves, or null when that alone cannot win. With the deck empty it always wins: the lowest card not yet home sits on top of its column. */
+  planAuto(st){
+    if(this.won(st) || !st.tab.every((t,c)=>!t.length || st.down[c]===0)) return null;
+    const s = this.clone(st), out = []; let idle = 0;
+    for(let n=0; n<3000; n++){
+      if(this.won(s)) return out;
+      let m = null, low = 99;
+      for(let c=0;c<7;c++){ const t = s.tab[c]; if(!t.length) continue; const x = t[t.length-1]; if(this.canFound(s, x) && soRank(x) < low){ low = soRank(x); m = {t:"t2f", from:c}; } }
+      const w = s.waste[s.waste.length-1]; if(w != null && this.canFound(s, w) && soRank(w) < low) m = {t:"w2f"};
+      if(m) idle = 0;
+      else { if(++idle > s.stock.length + s.waste.length + 3) return null; m = s.stock.length ? {t:"draw"} : s.waste.length ? {t:"recycle"} : null; if(!m) return null; }
+      this.apply(s, m); out.push(m);
+    }
+    return null;
+  },
+  canAuto(st){ return !!this.planAuto(st); },
   /* is there anything to do besides turning the deck? (checks every card waiting in the deck too) */
   stuck(st){
     const progress = m => m.t==="w2f" || m.t==="w2t" || m.t==="t2f" ||
@@ -115,7 +132,11 @@ const GAME = {
   /* ---------- game ---------- */
   start({level, restore}){
     this.lvl = level; this.ending = false; this.drag = null; this.hinted = null; this.token = null;
-    if(restore){ this.st = JSON.parse(JSON.stringify(restore)); this.boot(); return; }
+    this.autoRun = false; this.autoWait = null; this.done = false;
+    if(restore){ this.st = JSON.parse(JSON.stringify(restore)); this.boot();
+      // left during auto-complete or the win moment: on return, finish and show the win screen (after the shell restores the clock and score)
+      if(this.st.auto || this.won(this.st)) setTimeout(()=>{ if(this.st && !this.ending){ if(UL.cur && UL.cur.paused && !UL.cur.over){ const b = document.getElementById("resumeBtn"); if(b) b.click(); } this.st.auto = 1; this.autoInstant(true); } }, 0);
+      return; }
     const stage = document.getElementById("stage");
     if(level.winnable){                               // a winnable deal can take a few seconds on a slow phone: deal in steps, show it
       const w = document.createElement("div"); w.className = "so-dealing"; w.textContent = "Dealing a winnable game…"; stage.appendChild(w);
@@ -142,14 +163,21 @@ const GAME = {
       wrap.appendChild(e); this.els.push(e); }
     this.undoBtn = UL.ctrl({icon:"undo", label:"Undo", onTap:()=>this.undoMove()});
     this.hintBtn = UL.ctrl({icon:"hint", label:"Hint", onTap:()=>this.hint()});
-    this.finBtn = UL.ctrl({icon:"bolt", label:"Finish", onTap:()=>this.autoFinish()});
     this.endBtn = UL.ctrl({icon:"flag", label:"End game", onTap:()=>this.giveUp()});
-    const opt = document.createElement("button"); opt.className = "so-opt"; document.getElementById("below").appendChild(opt); this.optBtn = opt;
+    const below = document.getElementById("below");
+    const ab = this.autoBtn = document.createElement("button"); ab.className = "so-autobtn"; ab.textContent = "Auto-complete ✨"; below.appendChild(ab);
+    ab.addEventListener("click", ()=>this.runAuto());
+    const row = this.optRow = document.createElement("div"); row.className = "so-opts"; below.appendChild(row);
+    const opt = document.createElement("button"); opt.className = "so-opt"; row.appendChild(opt); this.optBtn = opt;
     opt.addEventListener("click", ()=>{ const v = !UL.kv("four", false); UL.setKv("four", v); this.wrap.classList.toggle("four", v); this.paintOpt(); });
+    const ao = document.createElement("button"); ao.className = "so-opt"; row.appendChild(ao); this.autoOpt = ao;
+    ao.addEventListener("click", ()=>{ UL.setKv("autogo", !UL.kv("autogo", true)); this.paintOpt(); this.maybeAuto(); });
     this.paintOpt(); this.layout(); this.render(true); this.hud(); this.bind();
   },
   serialize(){ return this.st ? JSON.parse(JSON.stringify(this.st)) : null; },
-  paintOpt(){ this.optBtn.textContent = UL.kv("four", false) ? "Suit colours: four" : "Suit colours: red and black"; },
+  paintOpt(){ this.optBtn.textContent = UL.kv("four", false) ? "Suit colours: 4" : "Suit colours: 2";
+    this.autoOpt.textContent = UL.kv("autogo", true) ? "Auto-complete: auto" : "Auto-complete: button";
+    this.autoOpt.setAttribute("aria-label", UL.kv("autogo", true) ? "Auto-complete automatically is on. Tap to show a button instead." : "Auto-complete shows a button. Tap to make it automatic."); },
   layout(){
     const stage = document.getElementById("stage"), S = Math.min(stage.clientWidth, stage.clientHeight) || 340, gap = Math.max(3, S*0.012);
     const cw = (S - gap*8)/7, ch = cw*1.4;
@@ -181,12 +209,14 @@ const GAME = {
     const s = this.st, left = UL.isPro() ? "∞" : Math.max(0, this.FREE_UNDOS - s.undosUsed);
     UL.setStat("Moves <b>"+s.moves+"</b>");
     this.undoBtn.setLabel("Undo "+left); this.undoBtn.classList.toggle("dim", !s.undo.length || left===0);
-    const fin = this.allOpen(s) && !this.won(s); this.finBtn.style.display = fin ? "" : "none";
+    const offer = !s.auto && !this.ending && !UL.kv("autogo", true) && this.canAuto(s);
+    this.autoBtn.classList.toggle("show", offer); this.optRow.style.display = offer ? "none" : "";
     this.endBtn.style.display = this.stuck(s) && !this.won(s) ? "" : "none";
   },
   /* ---------- playing a move ---------- */
   doMove(m, quiet){
     if(UL.paused() || this.ending) return false;
+    const auto = quiet === "auto"; if(this.st.auto && !auto) return false;
     const s = this.st, snap = JSON.stringify({stock:s.stock, waste:s.waste, found:s.found, tab:s.tab, down:s.down, moves:s.moves, passes:s.passes, score:UL.cur.score});
     const doneBefore = s.found.map(f=>f.length===13), emptyBefore = s.tab.map(t=>!t.length);
     const r = this.apply(s, m); if(!r) return false;
@@ -195,10 +225,11 @@ const GAME = {
     if(r.points) UL.setScore(Math.max(0, UL.cur.score + r.points));
     this.render(); UL.buzz(r.flip ? "act" : "tap");
     const lastEl = this.els[r.moved[r.moved.length-1] ?? s.waste[s.waste.length-1]];
-    if(m.t==="w2f" || m.t==="t2f"){ UL.pop(lastEl);
+    if(m.t==="w2f" || m.t==="t2f"){ this.land(lastEl);
       const si = soSuit(r.moved[0]), col = ["#FFD43B","#FF5C7A","#FF9A2E","#5EC8FF"][si];
-      if(!doneBefore[si] && s.found[si].length===13 && !this.won(s)){ UL.sweep(s.found[si].map(c=>this.els[c]).reverse().slice(0,6), 30); UL.praise(lastEl, 3);
-        UL.burst(lastEl, [col, "#FFD43B", "#FFFFFF"], 22); UL.sfx("combo"); }
+      if(!doneBefore[si] && s.found[si].length===13 && !this.won(s)){
+        if(auto) setTimeout(()=>UL.burst(lastEl, [col, "#FFD43B", "#FFFFFF"], 14), 170);       // the game did this one: sparkle, no words
+        else { UL.praise(lastEl, 3); UL.burst(lastEl, [col, "#FFD43B", "#FFFFFF"], 22); UL.sfx("combo"); } }
       else if(!quiet) setTimeout(()=>UL.burst(lastEl, [col, "#FFFFFF"], 6), 170); }
     if(!quiet && !this.won(s)){
       if(m.t==="t2t" && r.moved.length >= 4) UL.praise(lastEl, 2);
@@ -207,8 +238,11 @@ const GAME = {
     this.hud(); UL.save();
     if(this.won(s)) this.win();
     else if(!quiet && this.stuck(s)) UL.toast("No moves left. Undo, restart, or tap End game.");
+    if(!auto) this.maybeAuto();
     return true;
   },
+  /* a card arriving home glows for a moment (a scale animation would fight the card's position) */
+  land(el){ el.classList.remove("so-land"); void el.offsetWidth; el.classList.add("so-land"); setTimeout(()=>el.classList.remove("so-land"), 400); },
   /* tap: send the card (or the run from it) to the best legal place: foundation first, then a column */
   tapCard(c){
     const s = this.st;
@@ -239,7 +273,7 @@ const GAME = {
   bind(){
     const w = this.wrap;
     w.addEventListener("pointerdown", e=>{
-      if(UL.paused() || this.ending) return;
+      if(UL.paused() || this.ending || this.st.auto) return;
       const card = e.target.closest(".so-card"), slot = e.target.closest(".so-slot");
       if(!card){ if(slot === this.slots[0]){ e.preventDefault(); this.doMove({t:"recycle"}); } return; }
       e.preventDefault(); try{ w.setPointerCapture(e.pointerId); }catch(err){}
@@ -272,7 +306,7 @@ const GAME = {
     return null; },
   /* ---------- help ---------- */
   hint(){
-    if(UL.paused() || this.ending) return;
+    if(UL.paused() || this.ending || this.st.auto) return;
     const s = this.st, ms = this.moves(s);
     const useful = m => !(m.t==="f2t") && !(m.t==="t2t" && m.idx===0 && soRank(s.tab[m.from][0])===13 && !s.tab[m.to].length) && !(m.t==="t2t" && m.idx > s.down[m.from] && s.tab[m.from].length);
     const prio = m => (m.t==="t2f"||m.t==="w2f") ? 0 : (m.t==="t2t" && m.idx===s.down[m.from] && s.down[m.from]>0) ? 1 : m.t==="t2t" ? 2 : m.t==="w2t" ? 3 : 4;
@@ -284,34 +318,73 @@ const GAME = {
     this.hinted = cards; this.render(); UL.buzz("tap");
     setTimeout(()=>{ if(this.hinted === cards){ this.hinted = null; this.render(); } }, 1600);
   },
-  autoFinish(){
-    if(UL.paused() || this.ending || !this.allOpen(this.st)) return;
-    const step = () => { if(this.ending || UL.paused()) return; const s = this.st;
-      const m = this.moves(s).find(x=>x.t==="t2f"); if(!m) return; this.doMove(m, true); if(!this.won(this.st)) setTimeout(step, 70); };
+  /* ---------- auto-complete ---------- */
+  calm(){ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } },
+  /* after each move: when the rest can play itself, start it (setting on) or offer the button (setting off) */
+  maybeAuto(){
+    const s = this.st; if(!s || s.auto || this.ending || this.autoWait || !UL.kv("autogo", true) || !this.canAuto(s)) { if(s) this.hud(); return; }
+    this.autoWait = setTimeout(()=>{ this.autoWait = null; this.runAuto(); }, 260);   // let the player's own card land first
+  },
+  runAuto(){
+    const s = this.st; if(!s || this.ending || this.autoRun || UL.paused()) return;
+    if(!s.auto){ if(!this.canAuto(s)) return; s.auto = 1; s.undo = []; this.hinted = null; UL.save(); }
+    this.hud();
+    if(this.calm()) return this.autoInstant(false);
+    this.autoRun = true;
+    const step = () => {
+      if(this.ending || !this.st || this.st !== s){ this.autoRun = false; return; }
+      if(UL.paused()){ this.autoRun = false; return; }               // picked up again in onResume
+      const plan = this.planAuto(s); if(!plan || !plan.length){ this.autoRun = false; return; }
+      const m = plan[0], card = m.t==="t2f" ? s.tab[m.from][s.tab[m.from].length-1] : m.t==="w2f" ? s.waste[s.waste.length-1] : null;
+      const el = card != null ? this.els[card] : null;
+      if(el) el.style.transition = "transform 170ms cubic-bezier(.2,.8,.3,1)";
+      this.doMove(m, "auto");
+      if(el){ el.style.zIndex = 990; setTimeout(()=>{ el.style.transition = ""; if(!this.ending) el.style.zIndex = this.pos[card].z; }, 190); }
+      if(this.ending){ this.autoRun = false; return; }
+      setTimeout(step, el ? 70 : 110);
+    };
     step();
   },
+  /* no animation: reduced motion, or coming back to a game left mid auto-complete. Same moves, same score. */
+  autoInstant(resumed){
+    const s = this.st, plan = this.won(s) ? [] : this.planAuto(s);
+    if(!plan){ s.auto = 0; this.hud(); return; }
+    let pts = 0; for(const m of plan){ const r = this.apply(s, m); if(r) pts += r.points; }
+    if(pts) UL.setScore(Math.max(0, UL.cur.score + pts));
+    this.render(true); this.hud(); UL.buzz("act"); UL.save();
+    this.win(resumed);
+  },
   undoMove(){
-    if(UL.paused() || this.ending) return; const s = this.st; if(!s.undo.length) return;
+    if(UL.paused() || this.ending || this.st.auto) return; const s = this.st; if(!s.undo.length) return;
     if(!UL.isPro() && s.undosUsed >= this.FREE_UNDOS){ UL.requirePro("Free games include "+this.FREE_UNDOS+" undos. Pro is unlimited."); return; }
     const u = JSON.parse(s.undo.pop()); Object.assign(s, {stock:u.stock, waste:u.waste, found:u.found, tab:u.tab, down:u.down, moves:u.moves, passes:u.passes}); s.undosUsed++;
     UL.setScore(u.score); this.hinted = null; this.render(); this.hud(); UL.save();
   },
-  giveUp(){ if(this.ending || UL.paused()) return; if(!confirm("End this game? It counts as a loss.")) return; this.ending = true;
+  giveUp(){ if(this.ending || UL.paused() || this.st.auto) return; if(!confirm("End this game? It counts as a loss.")) return; this.ending = true;
     UL.end({won:false, title:"Game over", line:this.st.found.reduce((a,f)=>a+f.length,0)+" of 52 cards home in "+this.st.moves+" moves"}); },
-  win(){
+  win(quick){
     if(this.ending) return; this.ending = true;
     const s = this.st, lvl = this.lvl, sec = UL.cur.sec;
-    UL.setScore(UL.cur.score + Math.max(0, lvl.par - sec));
-    const mid = this.els[s.found[1][12]];
-    if(s.undosUsed === 0 || (lvl.parMoves && s.moves <= lvl.parMoves)) UL.praise(mid, 4); else UL.milestone(mid, "All home!");
-    // the cards tumble off the foundations for a moment; a tap skips it
-    const cascade = document.createElement("div"); cascade.className = "so-cascade"; this.wrap.appendChild(cascade);
-    s.found.forEach((f, si)=>f.slice().reverse().forEach((c, k)=>{ const el = this.els[c]; el.style.transition = "transform 1.2s cubic-bezier(.5,0,.9,.6), opacity 1.2s";
-      el.style.transitionDelay = (k*60 + si*25)+"ms"; el.style.transform = "translate("+(this.pos[c].x + (si-1.5)*40)+"px,"+(this.L.S + 40)+"px) rotate("+((si%2?1:-1)*25)+"deg)"; el.style.opacity = "0"; }));
-    const stop = ()=>{ cascade.remove(); this.els.forEach(e=>{ e.style.transition = "none"; e.style.opacity = ""; e.style.transitionDelay = ""; }); this.render(true); };
-    cascade.addEventListener("pointerdown", stop); setTimeout(stop, 1900);
-    UL.end({won:true, title:"Solved", line:"All 52 cards home in "+s.moves+" moves"});
+    UL.cur.paused = true;                                            // the clock stops as the last card lands
+    UL.setScore(UL.cur.score + Math.max(0, lvl.par - sec)); this.hud();
+    const title = (UL.cur.daily ? "Daily #"+UL.cur.daily+" solved" : "Solved")+" in "+UL.fmtTime(sec);
+    const line = "All 52 cards home in "+s.moves+" moves";
+    const cur = UL.cur;
+    const finish = () => { if(this.done || UL.cur !== cur || this.st !== s) return; this.done = true; if(this.cascade){ this.cascade.remove(); this.cascade = null; } UL.cur.paused = false; UL.end({won:true, title, line}); };
+    if(quick || this.calm()){ this.render(true); finish(); return; }
+    setTimeout(()=>{ if(this.done || UL.cur !== cur) return;
+      const mid = this.els[s.found[1][12]];
+      if(s.undosUsed === 0 || (lvl.parMoves && s.moves <= lvl.parMoves)) UL.praise(mid, 4); else UL.milestone(mid, "All home!");
+      // the cards tumble off the foundations; a tap skips straight to the result
+      const cascade = this.cascade = document.createElement("div"); cascade.className = "so-cascade"; this.wrap.appendChild(cascade);
+      s.found.forEach((f, si)=>f.slice().reverse().forEach((c, k)=>{ const el = this.els[c], p = this.pos[c]; el.style.zIndex = 400 + k;
+        el.style.transition = "transform 1.1s cubic-bezier(.5,0,.9,.6), opacity 1.1s"; el.style.transitionDelay = (k*55 + si*30)+"ms";
+        el.style.transform = "translate("+(p.x + (si-1.5)*44)+"px,"+(this.L.S + 40)+"px) rotate("+((si%2?1:-1)*(20 + k*3))+"deg)"; el.style.opacity = "0"; }));
+      const skip = e => { e.preventDefault(); finish(); };
+      cascade.addEventListener("pointerdown", skip); setTimeout(finish, 1700);
+    }, 200);
   },
+  onResume(){ const s = this.st; if(s && s.auto && !this.ending && !this.autoRun) this.runAuto(); },
   onPause(){ if(this.drag){ this.drag = null; this.render(); } },
   onPro(){ if(this.undoBtn) this.hud(); }
 };
