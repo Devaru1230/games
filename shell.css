@@ -129,3 +129,126 @@ canvas{width:100%;height:auto;display:block}
 .masthead h1{min-width:0;white-space:nowrap;font-size:clamp(14px, 4.8vw, 18px)}
 .tabs{flex:none}
 @media (max-width:390px){ .tab{padding:4px 6px;letter-spacing:.04em} .tabs{gap:2px} .vchip{padding-left:2px} }
+
+/* =====================================================================
+   Bright frame (Dec 2026). Every shared screen (top bar, status line, pause,
+   buttons, level list, win card, tutorial, paywall, Trends) gets the same chunky,
+   glossy, rounded feel as the boards. Built only from each theme's own tokens,
+   so all seven themes keep their character.
+   ===================================================================== */
+:root{--ui-r:16px;--ui-r-lg:24px;
+  --ui-tint:color-mix(in srgb, var(--gold) 12%, var(--cellbg));
+  --ui-edge:color-mix(in srgb, var(--gold) 28%, var(--line));
+  --ui-drop:color-mix(in srgb, var(--ink) 16%, transparent);
+  --ui-hi:color-mix(in srgb, var(--gold) 70%, #fff);
+  --ui-btn:linear-gradient(180deg, color-mix(in srgb, var(--gold) 78%, #fff) 0%, var(--gold) 55%, var(--gold-deep) 100%);
+  --ui-btn-edge:color-mix(in srgb, var(--gold-deep) 80%, #000)}
+html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var(--gold) 16%, var(--cream)) 0%, var(--cream) 62%) var(--cream) fixed}
+
+/* top bar */
+.masthead{border-bottom:0;padding:2px 0 4px}
+.masthead h1{font-weight:800;letter-spacing:.01em;text-shadow:0 2px 0 color-mix(in srgb, var(--gold) 22%, transparent)}
+.tab{font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:11px;letter-spacing:.03em;border:0;border-radius:999px;padding:6px 10px;min-height:30px;
+  background:var(--ui-tint);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ui-edge), 0 2px 0 var(--ui-drop)}
+.tab.active{background:var(--ui-btn);color:var(--cream);box-shadow:0 2px 0 var(--ui-btn-edge), inset 0 1px 0 rgba(255,255,255,.35)}
+.tab:active{transform:translateY(1px)}
+#proChip{background:linear-gradient(180deg,#FFE27A,#FFB82E);color:#5A3A00;box-shadow:0 2px 0 #C98A00}
+.vchip{font-family:'Inter',system-ui,sans-serif;font-weight:600}
+
+/* status line: soft pills, numbers in the display face */
+.statusbar{font-family:'Inter',system-ui,sans-serif;font-size:12px;font-weight:600;gap:6px}
+.statusbar b{font-family:'Fraunces',serif;font-weight:800;font-size:14px;color:var(--ink)}
+#ulLevel b{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--ui-btn);color:var(--cream);font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:800;box-shadow:0 2px 0 var(--ui-btn-edge)}
+#ulTimer{font-variant-numeric:tabular-nums}
+#pauseBtn{border:0;border-radius:999px;min-width:34px;min-height:30px;background:var(--ui-tint);box-shadow:inset 0 0 0 1px var(--ui-edge), 0 2px 0 var(--ui-drop);font-size:12px}
+
+/* pause */
+.pause-veil{border:0;border-radius:0;gap:12px;background:var(--cream)}   /* square + solid: nothing of the board shows at the corners */
+.pause-veil::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:var(--ui-r-lg);
+  background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 20%, var(--cellbg)) 0%, var(--cellbg) 70%);
+  box-shadow:inset 0 0 0 2px var(--ui-edge)}
+.pause-veil p{font-weight:800;font-size:28px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pause-veil p::before{content:"";display:block;width:64px;height:64px;border-radius:22px;
+  background:linear-gradient(var(--cream),var(--cream)) 24px 20px/6px 24px no-repeat, linear-gradient(var(--cream),var(--cream)) 34px 20px/6px 24px no-repeat, var(--ui-btn);box-shadow:0 4px 0 var(--ui-btn-edge), 0 10px 20px var(--ui-drop);animation:ulbob 2.2s ease-in-out infinite}
+@keyframes ulbob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+
+/* buttons under the board */
+.controls{gap:8px}
+.ctrl{border:0;border-radius:var(--ui-r);padding:9px 2px 7px;gap:4px;background:var(--cellbg);
+  box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop), 0 6px 14px color-mix(in srgb, var(--ink) 8%, transparent);transition:transform .08s ease-out}
+.ctrl svg{width:19px;height:19px;stroke:var(--gold-deep);stroke-width:2}
+.ctrl small{font-family:'Inter',system-ui,sans-serif;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--ink)}
+.ctrl:active{transform:translateY(2px) scale(.97);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 1px 0 var(--ui-drop)}
+.ctrl.on{background:var(--ui-tint);box-shadow:inset 0 0 0 2px var(--gold), 0 3px 0 var(--gold-deep)}
+.ctrl.dim{opacity:.4}
+
+/* pop-up cards: level list, win, name, tutorial, themes, Pro, version */
+.veil{background:color-mix(in srgb, var(--ink) 42%, transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.veil.show .card{animation:ulcard .32s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes ulcard{from{transform:translateY(18px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.card{border:0;border-radius:var(--ui-r-lg);padding:24px 20px;
+  background:radial-gradient(130% 70% at 50% 0%, color-mix(in srgb, var(--gold) 16%, var(--cream)) 0%, var(--cream) 60%);
+  box-shadow:inset 0 0 0 2px var(--ui-edge), 0 18px 44px color-mix(in srgb, var(--ink) 30%, transparent)}
+.card h2{font-weight:800;font-size:24px;letter-spacing:-.01em}
+.card p{font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:13px 18px;min-height:46px;font-family:'Inter',system-ui,sans-serif;font-size:15px;font-weight:800;letter-spacing:.01em;text-transform:none;
+  background:var(--ui-btn);color:var(--cream);box-shadow:0 4px 0 var(--ui-btn-edge), 0 8px 16px var(--ui-drop), inset 0 1px 0 rgba(255,255,255,.35);transition:transform .08s ease-out}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ui-btn-edge), inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.ghost{background:var(--cellbg);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop)}
+.btn.ghost:active{box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 1px 0 var(--ui-drop)}
+.pause-veil .btn{width:auto;min-width:210px}
+#waShare{background:linear-gradient(180deg,#4BE07F 0%,#25C25E 60%,#1A9C4A 100%);color:#fff;box-shadow:0 4px 0 #137A39, 0 8px 16px var(--ui-drop), inset 0 1px 0 rgba(255,255,255,.35)}
+#waShare::before{content:"💬 "}
+.big-score{font-weight:800;font-size:56px;line-height:1.05;color:var(--gold);text-shadow:0 3px 0 color-mix(in srgb, var(--gold-deep) 35%, transparent);animation:ulscore .6s cubic-bezier(.2,1.5,.4,1) .15s both}
+@keyframes ulscore{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#endVeil h2::before{content:"🎉 "}
+
+/* the level list: chunky tiles, a lock pill on Pro ones */
+.lvl-list{gap:10px}
+.lvl{border:0;border-radius:var(--ui-r);padding:13px 14px;background:var(--cellbg);text-align:left;gap:10px;
+  box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop);transition:transform .08s ease-out}
+.lvl:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 1px 0 var(--ui-drop)}
+.lvl b{font-weight:800;font-size:17px}
+.lvl small{font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:600;text-align:right}
+.lvl:first-child{background:radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--gold) 22%, var(--cellbg)), var(--cellbg) 70%);box-shadow:inset 0 0 0 2px var(--gold), 0 3px 0 var(--gold-deep)}
+.lvl.locked{opacity:.72}
+.lvl.picked{background:var(--ui-tint);box-shadow:inset 0 0 0 2px var(--gold), 0 3px 0 var(--gold-deep)}
+.probadge{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:9px;background:linear-gradient(180deg,#FFE27A,#FFB82E);color:#5A3A00;padding:3px 7px}
+
+/* name picker, tutorial, Pro */
+.chip{border:0;border-radius:999px;padding:9px 14px;box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop)}
+.chip.picked{background:var(--ui-btn);color:var(--cream);box-shadow:0 3px 0 var(--ui-btn-edge)}
+.linkbtn{font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:12px;letter-spacing:0;text-transform:none}
+.name-input{border:0;border-radius:var(--ui-r);padding:13px;font-size:16px;box-shadow:inset 0 0 0 1.5px var(--ui-edge)}
+.name-input:focus{box-shadow:inset 0 0 0 2px var(--gold)}
+.tut-step{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:11px;letter-spacing:.12em}
+.tut-icon{font-size:40px;width:84px;height:84px;margin:4px auto 10px;display:flex;align-items:center;justify-content:center;border-radius:28px;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--gold) 30%, var(--cellbg)), var(--cellbg) 75%);box-shadow:inset 0 0 0 2px var(--ui-edge), 0 4px 0 var(--ui-drop);animation:ulbob 2.4s ease-in-out infinite}
+.price{font-weight:800;font-size:40px}
+.pay-list div{padding:3px 0}
+.upd-list b{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:11px}
+
+/* Trends */
+.tcard,.chart-card{border:0;border-radius:var(--ui-r);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop)}
+.tcard{background:radial-gradient(120% 120% at 0% 0%, var(--ui-tint), var(--cellbg) 70%)}
+.tcard small,.diff-table th{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:10px}
+.tcard b{font-weight:800;font-size:26px;color:var(--gold-deep)}
+.chart-card h3{font-weight:800}
+.rank-card{border:0;border-radius:var(--ui-r-lg);background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 22%, var(--cellbg)) 0%, var(--cellbg) 70%);
+  box-shadow:inset 0 0 0 2px var(--ui-edge), 0 4px 0 var(--ui-drop), 0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent)}
+.rank-card .rating{font-weight:800;font-size:46px;text-shadow:0 3px 0 color-mix(in srgb, var(--gold-deep) 30%, transparent)}
+.footer-note{font-family:'Inter',system-ui,sans-serif;font-size:11px;letter-spacing:0}
+
+/* toast */
+.toast{font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:13px;border-radius:999px;padding:11px 18px;
+  background:var(--ui-btn);color:var(--cream);box-shadow:0 4px 0 var(--ui-btn-edge), 0 10px 24px var(--ui-drop)}
+
+@media (prefers-reduced-motion: reduce){.veil.show .card,.big-score,.pause-veil p::before,.tut-icon{animation:none}}
+@media (max-width:390px){ .tab{padding:6px 8px} }
+/* status line stays on one row on small phones */
+.statusbar{font-size:11px;gap:4px}
+.statusbar b{font-size:13px}
+.statusbar > span{white-space:nowrap}
+.statusbar > span:last-child{flex:none}
+#ulLevel b{white-space:nowrap;padding:4px 8px;font-size:10px}
+@media (max-width:390px){ .statusbar{font-size:10.5px} #muteBtn{min-width:26px} }

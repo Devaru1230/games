@@ -97,7 +97,7 @@ const F='file://'+path.resolve(__dirname,'../out/sort.html');
 
   // ---- Pro: Hard starts, unlimited undo, one extra tube ----
   await p.evaluate(()=>UL.store.set("ul_pro", true)); await p.reload(); await p.waitForTimeout(500); await p.click('#resumeBtn').catch(()=>{});
-  const pro = await p.evaluate(()=>{ UL.start("hard",{}); const s=GAME.st; const n0=s.tubes.length;
+  const pro = await p.evaluate(()=>{ UL.start("hard",{seed:7}); const s=GAME.st; const n0=s.tubes.length;
     for(let k=0;k<6;k++){ const t=s.tubes; let d=false; for(let a=0;a<t.length&&!d;a++) for(let c=0;c<t.length&&!d;c++) if(GAME.canPour(t,a,c)){ GAME.tapTube(a); GAME.tapTube(c); d=true; } }
     for(let k=0;k<6;k++) GAME.undoMove();
     const undone = s.undosUsed, veil = document.getElementById('proVeil').classList.contains('show');
