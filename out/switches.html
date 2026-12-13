@@ -886,6 +886,9 @@ const GAME = {
     this.undoBtn = UL.ctrl({icon:"undo", label:"Undo", onTap:()=>this.undoMove()});
     this.hintBtn = UL.ctrl({icon:"hint", label:"Hint", onTap:()=>this.hint()});
     this.paint(); this.hud();
+    // left in the half second between the last tap and the result: finish it on return
+    if(restore && !this.lit(st.g)) setTimeout(()=>{ if(this.st !== st || this.ending || !UL.cur || UL.cur.over) return;
+      if(UL.cur.paused){ const b = document.getElementById("resumeBtn"); if(b) b.click(); } this.win(st.last >= 0 ? st.last : 0); }, 0);
   },
   serialize(){ const s = this.st; return {n:s.n, k:s.k, g:s.g.slice(), par:s.par, taps:s.taps, hints:s.hints, usedHint:s.usedHint, undo:s.undo.slice(-80), last:s.last}; },
   paint(){ const s = this.st; this.cells.forEach((c, i)=>{ c.classList.toggle("on", s.g[i] > 0); c.classList.toggle("dim", s.k === 3 && s.g[i] === 1); c.classList.toggle("bright", s.k === 3 ? s.g[i] === 2 : s.g[i] === 1);
