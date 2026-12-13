@@ -161,6 +161,7 @@ const order = info.slice().sort((a, b) => (a.status === "soon") - (b.status === 
 
 /* days in a row with at least one game played */
 const days = new Set(); info.forEach(g => (get(g.rec || "ul_"+g.id+"_records", []) || []).forEach(r => { if(r.t){ const d = new Date(r.t); days.add(Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026,0,1))/86400000) + 1); } }));
+(get("ul_days", []) || []).forEach(d => days.add(d - Date.UTC(2026,0,1)/86400000 + 1));   /* the games' shared day list */
 let run = 0; for(let d = days.has(today) ? today : today - 1; days.has(d); d--) run++;
 const totalWins = info.reduce((a, g) => a + g.wins, 0);
 
@@ -185,7 +186,7 @@ const prof = get("ul_profile", null) || get("sdk_profile", null);
 if(prof && prof.name) document.getElementById("hello").textContent = "Hi, " + prof.name + "! 👋";
 const chips = [];
 if(totalWins) chips.push('<span class="chip">⭐ <b>'+totalWins+'</b> win'+(totalWins === 1 ? "" : "s")+'</span>');
-if(run >= 2) chips.push('<span class="chip">🔥 <b>'+run+'</b> days in a row</span>');
+if(run >= 1) chips.push('<span class="chip">🔥 <b>'+run+'</b>-day streak</span>');
 const newest = info.find(g => g.status === "new");
 if(!chips.length) chips.push('<span class="chip">🎁 '+info.filter(g=>g.status!=="soon").length+' games, all free to play</span>');
 document.getElementById("chips").innerHTML = chips.join("");
