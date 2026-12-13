@@ -51,7 +51,7 @@
 }
 html{background:var(--cream)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}
+html,body,button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}   /* no double-tap zoom anywhere on the page */
 html,body{height:100%}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center;
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -71,7 +71,7 @@ body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans
 #pauseBtn{border:1px solid var(--line);background:var(--cellbg);border-radius:var(--radius);padding:3px 8px;cursor:pointer;font-family:inherit;font-size:11px;color:var(--ink)}
 
 /* The stage is the square the game draws in. It always fits one phone screen with the controls below it. */
-.stage-wrap{position:relative;margin:0 auto;width:min(100%, max(250px, calc(100dvh - 265px)))}
+.stage-wrap{position:relative;margin:0 auto;width:min(100%, max(250px, calc(100dvh - 265px)));width:min(100%, max(250px, calc(100svh - 265px)))}   /* svh: the board keeps its size when the browser's address bar slides away */
 #stage{position:relative;width:100%;aspect-ratio:1;touch-action:none}
 .pause-veil{position:absolute;inset:0;background:var(--cream);border:2px solid var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:30}
 .pause-veil.show{display:flex}
@@ -175,11 +175,17 @@ canvas{width:100%;height:auto;display:block}
 .ul-quake{animation:ulquake .28s ease-out}
 @media (prefers-reduced-motion: reduce){.ul-shout,.ul-float{animation-duration:.6s}.ul-quake{animation:none}}
 
+/* small phones: the masthead fits with the Pro star showing, even for long game names */
+.masthead{gap:6px}
+.masthead h1{min-width:0;white-space:nowrap;font-size:clamp(14px, 4.8vw, 18px)}
+.tabs{flex:none}
+@media (max-width:390px){ .tab{padding:4px 6px;letter-spacing:.04em} .tabs{gap:2px} .vchip{padding-left:2px} }
+
 /* ==== GAME STYLES START ==== */
 /* Ad Free Five Letters. Our own palette: a deep ink board, gold for "right place" (with a solid underline),
    sky blue for "somewhere else" (with a dashed edge and a dot), dark slate for "not in the word" (faded letter).
    Every mark has a shape cue as well as a colour. */
-.stage-wrap:has(.fl-wrap),.stage-wrap:has(.fl-gate){width:min(100%, max(210px, calc(100dvh - 390px)))}
+.stage-wrap:has(.fl-wrap),.stage-wrap:has(.fl-gate){width:min(100%, max(210px, calc(100dvh - 390px)));width:min(100%, max(210px, calc(100svh - 390px)))}
 .fl-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   --fl-ink:#141A36; --fl-edge:#2E3A72; --fl-slot:rgba(255,255,255,.06); --fl-typed:#F4F6FF; --fl-typed-ink:#141A36;
   --fl-right-a:#FFD86A; --fl-right-b:#F0A814; --fl-right-ink:#3A2500;

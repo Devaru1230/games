@@ -1,7 +1,7 @@
 /* Ad Free Five Letters. Our own palette: a deep ink board, gold for "right place" (with a solid underline),
    sky blue for "somewhere else" (with a dashed edge and a dot), dark slate for "not in the word" (faded letter).
    Every mark has a shape cue as well as a colour. */
-.stage-wrap:has(.fl-wrap),.stage-wrap:has(.fl-gate){width:min(100%, max(210px, calc(100dvh - 390px)))}
+.stage-wrap:has(.fl-wrap),.stage-wrap:has(.fl-gate){width:min(100%, max(210px, calc(100dvh - 390px)));width:min(100%, max(210px, calc(100svh - 390px)))}
 .fl-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   --fl-ink:#141A36; --fl-edge:#2E3A72; --fl-slot:rgba(255,255,255,.06); --fl-typed:#F4F6FF; --fl-typed-ink:#141A36;
   --fl-right-a:#FFD86A; --fl-right-b:#F0A814; --fl-right-ink:#3A2500;
