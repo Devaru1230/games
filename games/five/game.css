@@ -42,3 +42,6 @@
 .fl-gate p{margin:0;opacity:.85}
 .fl-gatebtn{min-height:44px;padding:0 22px;border:0;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
   background:linear-gradient(170deg, #FFD86A, #F0A814);color:#3A2500;cursor:pointer}
+/* bright frame: the gate button matches the shell's buttons */
+.fl-gatebtn{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:15px;letter-spacing:.01em;text-transform:none;min-height:46px;padding:0 28px;box-shadow:0 4px 0 #B07800, 0 8px 16px rgba(0,0,0,.25)}
+.fl-gatebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #B07800}
