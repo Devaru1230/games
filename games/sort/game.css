@@ -12,3 +12,5 @@
 .cs-slot:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:var(--radius)}
 .cs-tag{position:absolute;z-index:3;display:flex;justify-content:center;pointer-events:none}
 .cs-pill{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--cream);background:var(--gold-deep);border-radius:99px;padding:3px 9px;white-space:nowrap}
+/* 1.4.1: the pour layer never widens the page on a small phone (clipped sideways only, pours can still arc above) */
+.stage-wrap:has(.cs-cv){overflow-x:clip}
