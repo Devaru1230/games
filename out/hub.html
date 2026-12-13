@@ -75,7 +75,8 @@ a:active .ic, .tapped .ic{transform:scale(.88)}
 <script>
 /* One line per game. Newest first. status: "new" | "live" | "soon". id is the game's storage name. */
 const GAMES = [
-  {id:"five",      name:"Five Letters", blurb:"Find the hidden word", url:"five/",      status:"new", daily:1},
+  {id:"switches",  name:"Switches",     blurb:"Turn all the lights off", url:"switches/", status:"new", daily:1},
+  {id:"five",      name:"Five Letters", blurb:"Find the hidden word", url:"five/",      status:"live", daily:1},
   {id:"solitaire", name:"Solitaire",    blurb:"The classic deal",     url:"solitaire/", status:"live", daily:1},
   {id:"grid",      name:"Picture Grid", blurb:"Clues make a picture", url:"grid/",      status:"live", daily:1},
   {id:"pairs",     name:"Pairs",        blurb:"Find every pair",      url:"pairs/",     status:"live", daily:1},
@@ -83,8 +84,7 @@ const GAMES = [
   {id:"sort",      name:"Colour Sort",  blurb:"Pour the colours",     url:"sort/",      status:"live", daily:1},
   {id:"mines",     name:"Mines",        blurb:"Find the hidden mines",url:"mines/",     status:"live", daily:1},
   {id:"twos",      name:"Twos",         blurb:"Merge the twins",      url:"twos/",      status:"live", daily:1},
-  {id:"sudoku",    name:"Sudoku",       blurb:"Nine by nine",         url:"../adfreesudoku/", status:"live", daily:1, rec:"sdk_records"},
-  {id:"switches",  name:"Switches",     blurb:"Next week",            url:"#",          status:"soon"}
+  {id:"sudoku",    name:"Sudoku",       blurb:"Nine by nine",         url:"../adfreesudoku/", status:"live", daily:1, rec:"sdk_records"}
 ];
 /* Each icon is drawn here (no image files): a bright background and a little picture of the game. */
 const ICONS = {
