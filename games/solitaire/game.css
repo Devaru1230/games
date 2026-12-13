@@ -58,3 +58,5 @@
 @media (prefers-reduced-motion: reduce){.so-autobtn.show{animation:none}}
 /* 1.2 fix: the cards' stacking order stays inside the table, so the pause and end screens always sit on top */
 .so-wrap{isolation:isolate;z-index:0}
+/* 1.3: the gathered deck: only the top few cards cast a shadow, so the pile stays crisp */
+.so-card.so-pile{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
