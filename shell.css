@@ -243,7 +243,19 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 .toast{font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:13px;border-radius:999px;padding:11px 18px;
   background:var(--ui-btn);color:var(--cream);box-shadow:0 4px 0 var(--ui-btn-edge), 0 10px 24px var(--ui-drop)}
 
-@media (prefers-reduced-motion: reduce){.veil.show .card,.big-score,.pause-veil p::before,.tut-icon{animation:none}}
+/* day streak + Brain Power */
+.ul-perks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.ul-perks i{font-style:normal;font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;
+  background:var(--ui-tint);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 2px 0 var(--ui-drop);color:var(--ink);animation:ulperk .5s cubic-bezier(.2,1.5,.4,1) both}
+.ul-perks i:nth-child(2){animation-delay:.12s}
+@keyframes ulperk{from{opacity:0;transform:scale(.6) translateY(6px)}to{opacity:1;transform:none}}
+.ul-meters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.ul-meter{border-radius:var(--ui-r);padding:10px 8px;background:var(--cellbg);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 3px 0 var(--ui-drop)}
+.ul-meter small{display:block;font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ul-meter b{display:block;font-family:'Fraunces',serif;font-weight:800;font-size:26px;color:var(--gold-deep);margin:2px 0}
+.ul-meter span{display:block;font-size:11px;line-height:1.3;color:var(--muted)}
+.chart-card .note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4}
+@media (prefers-reduced-motion: reduce){.veil.show .card,.big-score,.pause-veil p::before,.tut-icon,.ul-perks i{animation:none}}
 @media (max-width:390px){ .tab{padding:6px 8px} }
 /* status line stays on one row on small phones */
 .statusbar{font-size:11px;gap:4px}

@@ -197,7 +197,7 @@ UL.paywall = reason => {
   $("proTitle").textContent = GAME.name+" Pro";
   $("proWhy").textContent = reason || "No ads in either version — Pro opens the rest of the game. One payment, no subscription.";
   $("proPerks").innerHTML = (GAME.proPerks||[]).map((p,i)=>"<div><span>✓</span>"+(i===0?"<b>"+p+"</b>":p)+"</div>").join("");
-  $("proPrice").innerHTML = (GAME.price||"₹99")+"<small>one-time · includes every future update</small>";
+  $("proPrice").innerHTML = (GAME.price||"₹199")+"<small>one-time · includes every future update</small>";
   pauseGame(); $("proVeil").classList.add("show");
 };
 /* use at the top of any Pro-only action:  if(!UL.requirePro("Unlimited undo is part of Pro.")) return; */
@@ -359,6 +359,47 @@ $("pauseRestart").addEventListener("click", ()=>UL.restart());
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
 window.addEventListener("pagehide", ()=>UL.save());
 
+/* ---------- day streak + Brain Power (both worked out only from this player's own history, on this device) ----------
+   Day streak: days in a row on which the player finished any game in the suite. Shared key ul_days (also read by the hub).
+   Kind by design: playing today OR yesterday keeps it alive, and a broken streak is never mentioned, it just starts again.
+   Brain Power: how well recent games went compared with the player's own usual result on the same level.
+   One game's performance = level weight × outcome × (score ÷ this player's median score on that level). */
+const dayOf = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/86400000); };
+function playDays(){ return store.get("ul_days", []); }
+function addPlayDays(list){
+  const set = new Set(playDays()); for(const d of list) set.add(d);
+  const arr = [...set].sort((a,b)=>a-b); store.set("ul_days", arr.slice(-800));
+}
+UL.streak = (now) => {
+  const set = new Set(playDays()), today = dayOf(now||Date.now());
+  let d = set.has(today) ? today : today-1, n = 0;
+  while(set.has(d)){ n++; d--; }
+  let best = 0, run = 0, prev = null;
+  for(const x of [...set].sort((a,b)=>a-b)){ run = (prev!==null && x===prev+1) ? run+1 : 1; best = Math.max(best, run); prev = x; }
+  return {now:n, best, today:set.has(today)};
+};
+function perfList(recs){
+  const idx = {}; GAME.levels.forEach((l,i)=>idx[l.id]=i);
+  const med = {}; const by = {};
+  for(const r of recs) (by[r.lvl] = by[r.lvl] || []).push(r.sc);
+  for(const k in by){ const a = by[k].filter(v=>v>0).sort((x,y)=>x-y); med[k] = a.length ? a[Math.floor((a.length-1)/2)] : 0; }
+  return recs.map(r=>{
+    const w = 1 + 0.4*(idx[r.lvl]||0);
+    const f = med[r.lvl] > 0 ? Math.min(1.5, Math.max(0.6, r.sc/med[r.lvl])) : 1;
+    return w * (r.w ? 1 : 0.5) * f;
+  });
+}
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+UL.brain = (recs) => {
+  recs = recs || UL.kv("records", []);
+  if(recs.length < 3) return null;
+  const p = perfList(recs), value = Math.round(300*mean(p.slice(-10)));
+  let growth = null;
+  if(p.length >= 6){ const k = Math.min(10, Math.floor(p.length/2)); growth = Math.round(100*(mean(p.slice(-k))/mean(p.slice(0,k)) - 1)); }
+  const hist = []; for(let i=3;i<=p.length;i++) hist.push(Math.round(300*mean(p.slice(Math.max(0,i-10), i))));
+  return {value, growth, hist};
+};
+
 /* the game calls this exactly once when a game finishes.
    won: did the player reach the goal · title: heading · line: one factual sentence for the end card and the share text */
 UL.end = ({won, title, line}) => {
@@ -367,14 +408,20 @@ UL.end = ({won, title, line}) => {
   const recs = UL.kv("records", []);
   recs.push({t:Date.now(), lvl:c.level, sec:c.sec, sc:c.score, w:won?1:0, dl:c.daily||0});
   if(recs.length > 500) recs.splice(0, recs.length-500);
-  UL.setKv("records", recs);
+  const bpBefore = UL.brain(recs.slice(0,-1)), firstToday = !playDays().includes(dayOf(Date.now()));
+  UL.setKv("records", recs); addPlayDays([dayOf(Date.now())]);
+  const st = UL.streak(), bp = UL.brain(recs);
+  const perks = [];
+  if(firstToday) perks.push(st.now >= 2 ? "🔥 "+st.now+"-day streak" : "🔥 Streak started");
+  if(bp && bpBefore && bp.value > bpBefore.value) perks.push("🧠 Brain Power "+bp.value+" ▲"+(bp.value-bpBefore.value));
+  else if(bp && !bpBefore) perks.push("🧠 Brain Power "+bp.value);
   const best = Math.max(...recs.filter(r=>r.lvl===c.level).map(r=>r.sc));
   const isBest = c.score > 0 && c.score >= best && recs.filter(r=>r.lvl===c.level).length > 1;
   const head = c.daily ? "⭐ "+GAME.name+" Daily #"+c.daily : (GAME.icon||"🎮")+" "+GAME.name+" · "+levelOf(c.level).name;
-  c.shareTxt = head+" — "+UL.playerName()+"\n"+(line?line+" · ":"")+"Score "+c.score+(GAME.timer===false?"":" · "+UL.fmtTime(c.sec))+"\n"+(won?"Beat that 😎":"Can you do better?");
+  c.shareTxt = head+" — "+UL.playerName()+"\n"+(line?line+" · ":"")+"Score "+c.score+(GAME.timer===false?"":" · "+UL.fmtTime(c.sec))+(st.now>=2?" · 🔥 "+st.now+"-day streak":"")+"\n"+(won?"Beat that 😎":"Can you do better?");
   $("endTitle").textContent = title || (won ? "Solved" : "Game over");
   $("endScore").textContent = c.score;
-  $("endDetail").innerHTML = (line||"")+(isBest ? "<br><b>New personal best.</b>" : "");
+  $("endDetail").innerHTML = (line||"")+(isBest ? "<br><b>New personal best.</b>" : "")+(perks.length ? '<span class="ul-perks">'+perks.map(x=>"<i>"+x+"</i>").join("")+'</span>' : "");
   if(won){ UL.buzz("win"); UL.confetti(); setTimeout(()=>$("endVeil").classList.add("show"), 1200); }
   else $("endVeil").classList.add("show");
 };
@@ -420,8 +467,13 @@ function renderTrends(){
   const recs = UL.kv("records", []), body = $("trendsBody");
   const best = recs.length ? Math.max(...recs.map(r=>r.sc)) : 0, wins = recs.filter(r=>r.w).length;
   let streak = 0; for(let i=recs.length-1;i>=0;i--){ if(recs[i].w) streak++; else break; }
+  const st = UL.streak(), bp = UL.brain(recs);
+  const growth = bp && bp.growth !== null ? (bp.growth > 0 ? "▲ "+bp.growth+"% since you started" : "holding steady") : "grows as you play";
   const rank = '<div class="rank-card"><div class="pname">'+UL.playerName()+'</div><div class="rating">'+(best||"—")+'</div>'+
-    '<div class="sub">best score in '+GAME.name+'</div><button class="btn" id="shareRank">Share my stats</button></div>';
+    '<div class="sub">best score in '+GAME.name+'</div>'+
+    '<div class="ul-meters"><div class="ul-meter" id="ulStreak"><small>Day streak</small><b>🔥 '+st.now+'</b><span>'+(st.now ? (st.today ? "played today" : "last played yesterday") : "finish a game to start one")+' · best '+st.best+'</span></div>'+
+    '<div class="ul-meter" id="ulBrain"><small>Brain Power</small><b>🧠 '+(bp ? bp.value : "—")+'</b><span>'+(bp ? growth : "finish 3 games to see it")+'</span></div></div>'+
+    '<button class="btn" id="shareRank">Share my stats</button></div>';
   if(!recs.length){ body.innerHTML = rank+'<div class="empty-note">No games finished yet.<br>Your scores and streaks will build up here.</div>'; wireRank(recs, best); return; }
   const avg = Math.round(recs.reduce((a,r)=>a+r.sc,0)/recs.length);
   let rows = "";
@@ -434,14 +486,18 @@ function renderTrends(){
     '<div class="tcard"><small>Dailies done</small><b>'+new Set(recs.filter(r=>r.dl&&r.w).map(r=>r.dl)).size+'</b></div></div>'+
     (UL.isPro()
       ? '<div class="chart-card"><h3>Score trend — last 20 games</h3><canvas id="chScore" width="640" height="220"></canvas></div>'+
+        (bp && bp.hist.length > 1 ? '<div class="chart-card"><h3>Brain Power over time</h3><canvas id="chBrain" width="640" height="220"></canvas><div class="note">Worked out from your own results in this game: harder levels and beating your usual score raise it. A fun measure of your play, not a medical test.</div></div>' : '')+
         '<div class="chart-card"><h3>By level</h3><table class="diff-table"><tr><th>Level</th><th>Games</th><th>Best</th><th>Fastest</th><th>Won</th></tr>'+rows+'</table></div>'
       : '<div class="chart-card"><h3>Trends &amp; charts</h3><div class="note">The score chart and per-level breakdown are part of Pro.</div><button class="btn" id="trendPro" style="width:100%">See Pro</button></div>');
   wireRank(recs, best);
   const tp = $("trendPro"); if(tp) tp.onclick = ()=>UL.paywall("Full trends and charts are part of Pro.");
-  if(UL.isPro()) drawLine($("chScore"), recs.slice(-20).map(r=>r.sc), recs.slice(-20).map(r=>r.w));
+  if(UL.isPro()){ drawLine($("chScore"), recs.slice(-20).map(r=>r.sc), recs.slice(-20).map(r=>r.w));
+    if($("chBrain")){ const h = bp.hist.slice(-30); drawLine($("chBrain"), h, h.map(()=>1)); } }
 }
 function wireRank(recs, best){ const b = $("shareRank"); if(!b) return; b.onclick = ()=>{
-  const txt = (GAME.icon||"🎮")+" "+GAME.name+" — "+UL.playerName()+"\nBest score "+best+" · "+recs.filter(r=>r.w).length+"/"+recs.length+" won";
+  const st = UL.streak(), bp = UL.brain(recs);
+  const txt = (GAME.icon||"🎮")+" "+GAME.name+" — "+UL.playerName()+"\nBest score "+best+" · "+recs.filter(r=>r.w).length+"/"+recs.length+" won"+
+    (bp ? "\n🧠 Brain Power "+bp.value+(bp.growth>0?" (▲"+bp.growth+"%)":"") : "")+(st.now>=2 ? " · 🔥 "+st.now+"-day streak" : "");
   window.open("https://wa.me/?text="+encodeURIComponent(txt), "_blank"); }; }
 function drawLine(cv, data, flags){
   const ctx = cv && cv.getContext && cv.getContext("2d"); if(!ctx || !data.length) return;
@@ -473,6 +529,7 @@ $("verReset").addEventListener("click", ()=>{
 /* ---------- boot ---------- */
 function afterName(){ if(!UL.kv("tut", false)) showTutorial(()=>showLevelPicker()); else showLevelPicker(); }
 UL.boot = () => {
+  addPlayDays(UL.kv("records", []).map(r=>dayOf(r.t)));   // games finished before streaks existed count too
   document.title = GAME.name+" — Undercurrent Labs";
   const t = GAME.title || [GAME.name, ""]; $("ulTitle").innerHTML = t[0]+"<span>"+(t[1]||"")+"</span>";
   $("verChip").textContent = "v"+GAME.version;
