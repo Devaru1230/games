@@ -261,7 +261,47 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 .lvl:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--ui-edge), 0 1px 0 var(--ui-drop)}
 .lvl b{font-weight:800;font-size:17px}
 .lvl small{font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:600;text-align:right}
-.lvl:first-child{background:radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--gold) 22%, var(--cellbg)), var(--cellbg) 70%);box-shadow:inset 0 0 0 2px var(--gold), 0 3px 0 var(--gold-deep)}
+/* level picker rows: a jewel badge per level (our own palette), a glowing gold Daily, a lock badge on Pro */
+#lvlList .lvl{justify-content:flex-start;padding:10px 12px 10px 10px;gap:12px;min-height:62px}
+.lv-ic{position:relative;flex:none;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;
+  background:var(--lv-a, #8B5CF6);background:linear-gradient(160deg, var(--lv-a), var(--lv-b));box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.18), 0 3px 0 var(--lv-e)}
+.lv-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+#lvlList .lvl .lv-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvlList .lvl .lv-tx small{text-align:left;color:var(--muted)}
+.lv-go{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  font-family:'Inter',system-ui,sans-serif;font-weight:900;font-size:18px;color:#fff;background:linear-gradient(160deg, var(--lv-a), var(--lv-b));box-shadow:0 2px 0 var(--lv-e)}
+.lv-lock{position:absolute;right:-6px;bottom:-6px;font-style:normal;font-size:13px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#FFE27A,#FFB82E);box-shadow:0 2px 0 #C98A00}
+.lv-c0{--lv-a:#4BE3A6;--lv-b:#13A877;--lv-e:#0B7A55}
+.lv-c1{--lv-a:#5CB8FF;--lv-b:#2F6BFF;--lv-e:#1E47B8}
+.lv-c2{--lv-a:#B48CFF;--lv-b:#7C3AED;--lv-e:#5521B0}
+.lv-c3{--lv-a:#FFA36C;--lv-b:#F0592B;--lv-e:#B23A14}
+.lv-c4{--lv-a:#FF8FC8;--lv-b:#E0479A;--lv-e:#A3226A}
+.lv-restart{--lv-a:#9AA8BF;--lv-b:#66748C;--lv-e:#454F61}
+.lv-restart .lv-ic{font-size:24px;color:#fff;font-weight:900}
+#lvlList .lvl.lv-daily{--lv-a:#FFE27A;--lv-b:#FFB020;--lv-e:#C98A00;background:linear-gradient(160deg,#FFF3C4 0%,#FFD45C 100%);
+  box-shadow:inset 0 0 0 2px #F2B530, 0 4px 0 #C98A00, 0 8px 18px rgba(255,176,32,.35)}
+#lvlList .lvl.lv-daily b{color:#4A2E00}
+#lvlList .lvl.lv-daily small{color:#7A5200}
+#lvlList .lvl.lv-daily .lv-go{background:linear-gradient(160deg,#FF9F43,#F06A1D);box-shadow:0 2px 0 #B44C00}
+@keyframes lvshine{0%,70%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(260%) skewX(-20deg)}}
+#lvlList .lvl.lv-daily{position:relative;overflow:hidden}
+#lvlList .lvl.lv-daily::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:lvshine 3.2s ease-in-out infinite;pointer-events:none}
+#lvlList .lvl.locked{opacity:1}
+#lvlList .lvl.locked .lv-ic{filter:saturate(.55)}
+#lvlList .lvl.locked .lv-go{font-size:11px;background:linear-gradient(180deg,#FFE27A,#FFB82E);color:#5A3A00;box-shadow:0 2px 0 #C98A00}
+@media (prefers-reduced-motion: reduce){#lvlList .lvl.lv-daily::after{animation:none;display:none}}
+@media (max-height:760px){
+  #lvlVeil .card{padding:16px 16px 14px}
+  #lvlVeil .card h2{font-size:21px;margin-bottom:2px}
+  #lvlVeil .card p{margin-bottom:8px;font-size:13px}
+  #lvlList{gap:7px}
+  #lvlList .lvl{min-height:50px;padding:6px 10px 6px 7px;gap:10px}
+  #lvlList .lvl .lv-tx b{font-size:15.5px}
+  #lvlList .lvl .lv-tx small{font-size:10.5px}
+  .lv-ic{width:36px;height:36px;border-radius:12px;font-size:19px}
+  .lv-go{min-width:26px;height:26px;font-size:15px}
+  #lvlCancel{min-height:40px;padding:9px;margin-top:8px}}
 .lvl.locked{opacity:.72}
 .lvl.picked{background:var(--ui-tint);box-shadow:inset 0 0 0 2px var(--gold), 0 3px 0 var(--gold-deep)}
 .probadge{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:9px;background:linear-gradient(180deg,#FFE27A,#FFB82E);color:#5A3A00;padding:3px 7px}
@@ -912,21 +952,23 @@ function showLevelPicker(){
   const list = $("lvlList"); list.innerHTML = "";
   $("lvlBlurb").textContent = GAME.blurb || "Pick a level.";
   const row = (html, onClick, cls) => { const b = document.createElement("button"); b.className = "lvl"+(cls?" "+cls:""); b.innerHTML = html; b.addEventListener("click", onClick); list.appendChild(b); return b; };
-  if(UL.cur && !UL.cur.over) row("<b>↻ Restart this game</b><small>same game, fresh start</small>", ()=>UL.restart());
+  /* each row: a bright icon badge, the name and note, and a go arrow */
+  const tile = (ic, name, note, lock) => '<span class="lv-ic">'+ic+(lock?'<i class="lv-lock">🔒</i>':'')+'</span><span class="lv-tx"><b>'+name+'</b><small>'+note+'</small></span><span class="lv-go">'+(lock?"Pro":"›")+'</span>';
+  if(UL.cur && !UL.cur.over) row(tile("↻", "Restart this game", "same game, fresh start"), ()=>UL.restart(), "lv-restart");
   if(GAME.daily){
     const n = UL.dailyNum(), done = UL.kv("records", []).some(r=>r.dl===n && r.w);
-    const b = row("<b>⭐ Daily #"+n+"</b><small>"+(done?"✓ done — play again anytime":"same game for everyone today")+"</small>",
-      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); });
-    b.style.borderWidth = "2px";
+    row(tile(done?"✅":"⭐", "Daily #"+n, done?"✓ done — play again anytime":"same game for everyone today"),
+      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); }, "lv-daily");
   }
-  for(const l of GAME.levels){
+  const ICONS = ["🌱","🌿","🌳","⛰️","🚀","💎","👑"];
+  GAME.levels.forEach((l, i)=>{
     const locked = l.pro && !UL.isPro();
-    row("<b>"+l.name+"</b><small>"+(locked?"🔒 Pro":(l.note||""))+"</small>", ()=>{
+    row(tile(l.icon || ICONS[Math.min(i, ICONS.length-1)], l.name, l.note||"", locked), ()=>{
       $("lvlVeil").classList.remove("show");
       if(locked){ UL.paywall(l.name+" is part of Pro."); return; }
       switchTab(true); UL.start(l.id);
-    }, locked?"locked":"");
-  }
+    }, "lv-c"+(i%5)+(locked?" locked":""));
+  });
   $("lvlCancel").style.display = UL.cur ? "" : "none";
   pauseGame(); $("lvlVeil").classList.add("show");
 }

@@ -434,21 +434,23 @@ function showLevelPicker(){
   const list = $("lvlList"); list.innerHTML = "";
   $("lvlBlurb").textContent = GAME.blurb || "Pick a level.";
   const row = (html, onClick, cls) => { const b = document.createElement("button"); b.className = "lvl"+(cls?" "+cls:""); b.innerHTML = html; b.addEventListener("click", onClick); list.appendChild(b); return b; };
-  if(UL.cur && !UL.cur.over) row("<b>↻ Restart this game</b><small>same game, fresh start</small>", ()=>UL.restart());
+  /* each row: a bright icon badge, the name and note, and a go arrow */
+  const tile = (ic, name, note, lock) => '<span class="lv-ic">'+ic+(lock?'<i class="lv-lock">🔒</i>':'')+'</span><span class="lv-tx"><b>'+name+'</b><small>'+note+'</small></span><span class="lv-go">'+(lock?"Pro":"›")+'</span>';
+  if(UL.cur && !UL.cur.over) row(tile("↻", "Restart this game", "same game, fresh start"), ()=>UL.restart(), "lv-restart");
   if(GAME.daily){
     const n = UL.dailyNum(), done = UL.kv("records", []).some(r=>r.dl===n && r.w);
-    const b = row("<b>⭐ Daily #"+n+"</b><small>"+(done?"✓ done — play again anytime":"same game for everyone today")+"</small>",
-      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); });
-    b.style.borderWidth = "2px";
+    row(tile(done?"✅":"⭐", "Daily #"+n, done?"✓ done — play again anytime":"same game for everyone today"),
+      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); }, "lv-daily");
   }
-  for(const l of GAME.levels){
+  const ICONS = ["🌱","🌿","🌳","⛰️","🚀","💎","👑"];
+  GAME.levels.forEach((l, i)=>{
     const locked = l.pro && !UL.isPro();
-    row("<b>"+l.name+"</b><small>"+(locked?"🔒 Pro":(l.note||""))+"</small>", ()=>{
+    row(tile(l.icon || ICONS[Math.min(i, ICONS.length-1)], l.name, l.note||"", locked), ()=>{
       $("lvlVeil").classList.remove("show");
       if(locked){ UL.paywall(l.name+" is part of Pro."); return; }
       switchTab(true); UL.start(l.id);
-    }, locked?"locked":"");
-  }
+    }, "lv-c"+(i%5)+(locked?" locked":""));
+  });
   $("lvlCancel").style.display = UL.cur ? "" : "none";
   pauseGame(); $("lvlVeil").classList.add("show");
 }
