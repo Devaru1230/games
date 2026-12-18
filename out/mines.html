@@ -711,7 +711,7 @@ function applyPro(){
   $("proChip").style.display = UL.isPro() ? "" : "none";
   $("webNote").style.display = (!UL.isNative() && !UL.isPro()) ? "" : "none";
 }
-function grantPro(){ PRO = true; store.set("ul_pro", true); applyPro(); $("proVeil").classList.remove("show");
+function grantPro(){ PRO = true; store.set("ul_pro", true); store.set("sdk_pro", true); applyPro(); $("proVeil").classList.remove("show");
   UL.toast("Pro unlocked. Thank you — enjoy the full game."); if(GAME.onPro) GAME.onPro(); }
 UL.paywall = reason => {
   $("proTitle").textContent = GAME.name+" Pro";
@@ -722,6 +722,12 @@ UL.paywall = reason => {
 };
 /* use at the top of any Pro-only action:  if(!UL.requirePro("Unlimited undo is part of Pro.")) return; */
 UL.requirePro = reason => { if(UL.isPro()) return true; UL.paywall(reason); return false; };
+/* the Aliven Android app provides a native "PlayBilling" plugin; wrap it in the same shape */
+if(!window.PlayBilling && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PlayBilling){
+  const P = window.Capacitor.Plugins.PlayBilling;
+  window.PlayBilling = { purchase: async sku => (await P.purchase({sku})).ok === true,
+                         restore: async () => (await P.restore()).ok === true };
+}
 const Billing = {
   async purchase(sku){
     if(window.PlayBilling && window.PlayBilling.purchase) return await window.PlayBilling.purchase(sku);
@@ -737,7 +743,7 @@ const Billing = {
 };
 $("proClose").addEventListener("click", ()=>$("proVeil").classList.remove("show"));
 $("proBuy").addEventListener("click", async ()=>{ try{ if(await Billing.purchase(GAME.sku||"ul_pro_unlock")) grantPro(); }catch(e){ UL.toast("Purchase could not be completed."); } });
-$("proRestore").addEventListener("click", async ()=>{ try{ if(await Billing.restore()) grantPro(); }catch(e){ UL.toast("Could not reach Google Play."); } });
+$("proRestore").addEventListener("click", async ()=>{ try{ if(await Billing.restore()) grantPro(); else if(window.PlayBilling) UL.toast("No Pro purchase found on this Google account."); }catch(e){ UL.toast("Could not reach Google Play."); } });
 $("proChip").addEventListener("click", ()=>UL.toast("Pro is active on this device. Thank you."));
 
 /* ---------- themes (shared across games) ---------- */
@@ -1059,6 +1065,8 @@ UL.boot = () => {
   applyPro(); applyTheme(store.get("ul_theme", null) || store.get("sdk_theme2", "clear"));
   const seen = UL.kv("seen", null); if(seen !== GAME.version){ UL.setKv("seen", GAME.version); if(seen) setTimeout(()=>UL.toast("Updated to v"+GAME.version+"."), 600); }
   if(GAME.mount) GAME.mount($("stage"));
+  if(!PRO && window.PlayBilling && window.PlayBilling.restore)   // reinstall or new phone: quietly bring Pro back
+    window.PlayBilling.restore().then(ok=>{ if(ok && !PRO){ PRO = true; store.set("ul_pro", true); store.set("sdk_pro", true); applyPro(); if(GAME.onPro) GAME.onPro(); } }).catch(()=>{});
   const sv = UL.kv("save", null);
   if(!profile){ fillChips(); $("nameVeil").classList.add("show"); }
   else if(sv && sv.state){ try{ UL.start(sv.level, {daily:sv.daily, restore:sv}); }catch(e){ UL.setKv("save", null); afterName(); } }

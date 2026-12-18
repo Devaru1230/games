@@ -1,0 +1,17 @@
+{
+  "name": "aliven-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Aliven: the Undercurrent Labs puzzle games as one offline Android app",
+  "scripts": {
+    "assemble": "node scripts/assemble.mjs",
+    "sync": "npm run assemble && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}

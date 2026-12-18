@@ -1,0 +1,6 @@
+{
+  "appId": "com.undercurrentlabs.aliven",
+  "appName": "Aliven",
+  "webDir": "www",
+  "android": { "backgroundColor": "#101820" }
+}
