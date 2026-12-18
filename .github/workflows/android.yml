@@ -50,6 +50,19 @@ jobs:
         working-directory: app/android
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Check every game is inside the app
+        working-directory: app/android/app/build/outputs/apk/debug
+        run: |
+          unzip -l app-debug.apk > list.txt
+          for d in $(ls "$GITHUB_WORKSPACE/docs" | grep -v '\.'); do
+            [ -f "$GITHUB_WORKSPACE/docs/$d/index.html" ] || continue
+            grep -q "assets/public/games/$d/index.html" list.txt || { echo "missing $d"; exit 1; }
+          done
+          grep -q "assets/public/games/index.html" list.txt
+          grep -q "assets/public/adfreesudoku/index.html" list.txt
+          unzip -p app-debug.apk assets/capacitor.config.json
+          echo "All games are in the app."
+
       - uses: actions/upload-artifact@v5
         with:
           name: aliven-test-apk
