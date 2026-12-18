@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // the online build raises this by one every run, so each upload to Play is accepted
-        versionCode (System.getenv("ALIVEN_VERSION_CODE") ?: "1").toInteger()
+        versionCode Integer.parseInt(System.getenv("ALIVEN_VERSION_CODE") ?: "1")
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
