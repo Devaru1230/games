@@ -75,7 +75,7 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ALIVEN_KEYSTORE_B64 }}
           ALIVEN_KEYSTORE_PASSWORD: ${{ secrets.ALIVEN_KEYSTORE_PASSWORD }}
-          ALIVEN_KEY_ALIAS: ${{ secrets.ALIVEN_KEY_ALIAS }}
+          ALIVEN_KEY_ALIAS: aliven   # not secret: just the name of the key inside the file
           ALIVEN_KEY_PASSWORD: ${{ secrets.ALIVEN_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "No signing key saved yet: skipping the store bundle."; exit 0; fi
