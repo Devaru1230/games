@@ -79,7 +79,8 @@ public class PlayBillingPlugin extends Plugin {
                         .setProductId(PRO_ID)
                         .setProductType(BillingClient.ProductType.INAPP).build()))
                 .build();
-            client.queryProductDetailsAsync(q, (r, list) -> {
+            client.queryProductDetailsAsync(q, (r, result) -> {
+                List<ProductDetails> list = result == null ? null : result.getProductDetailsList();
                 if (r.getResponseCode() != BillingClient.BillingResponseCode.OK || list == null || list.isEmpty()) {
                     answer(call, false, "Pro is not available in the store yet.");
                     return;
