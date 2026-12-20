@@ -63,7 +63,7 @@ jobs:
           unzip -p app-debug.apk assets/capacitor.config.json
           echo "All games are in the app."
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: aliven-test-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
@@ -84,7 +84,7 @@ jobs:
           rm -f "$RUNNER_TEMP/aliven.jks"
           echo "built=1" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: steps.release.outputs.built == '1'
         with:
           name: aliven-play-bundle
