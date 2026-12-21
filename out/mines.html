@@ -356,6 +356,27 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 #ulLevel b{white-space:nowrap;padding:4px 8px;font-size:10px}
 @media (max-width:390px){ .statusbar{font-size:10.5px} #muteBtn{min-width:26px} }
 
+/* home (all games) and restart buttons */
+.home-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;text-decoration:none;
+  font-size:19px;font-weight:800;color:var(--ink);background:var(--ui-tint);box-shadow:inset 0 0 0 1px var(--ui-edge), 0 2px 0 var(--ui-drop);touch-action:manipulation}
+.home-btn:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px var(--ui-edge), 0 0 0 var(--ui-drop)}
+.masthead h1{flex:1 1 auto;overflow:hidden;text-overflow:clip}
+#restartBtn{border:0;border-radius:999px;min-width:34px;min-height:30px;background:var(--ui-tint);box-shadow:inset 0 0 0 1px var(--ui-edge), 0 2px 0 var(--ui-drop);
+  font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;padding:0 6px;line-height:1;touch-action:manipulation}
+#restartBtn:active,#pauseBtn:active{transform:translateY(2px)}
+
+body.has-home .masthead h1{font-size:clamp(12px, 4.1vw, 18px)}
+@media (max-width:390px){
+  body.has-home .masthead{gap:4px}
+  .home-btn{width:30px;height:30px;font-size:17px}
+  #restartBtn,#pauseBtn{min-width:30px;padding:0 4px}
+  #muteBtn{min-width:26px;padding:4px 0}
+  .statusbar{gap:3px}
+}
+.statusbar > span:last-child{display:inline-flex;align-items:center;gap:3px}
+.statusbar > span:first-child{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:390px){ #restartBtn,#pauseBtn{min-width:28px;padding:0 3px} #muteBtn{min-width:24px} .statusbar > span:last-child{gap:2px} }
+
 /* ==== GAME STYLES START ==== */
 /* Ad Free Mines. Theme tokens only; numbers are told apart by the digit itself, colour is a second cue. */
 .mn-wrap{position:absolute;inset:0}
@@ -418,6 +439,7 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 <body>
 <div class="app">
   <div class="masthead">
+    <a class="home-btn" id="homeBtn" href="../" aria-label="All games" title="All games" style="display:none">⌂</a>
     <h1 id="ulTitle"></h1>
     <div class="tabs">
       <button class="tab active" id="tabPlay">Play</button>
@@ -434,7 +456,7 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
       <span id="ulLevel"></span>
       <span id="ulStatA"></span>
       <span id="ulStatB"></span>
-      <span><b id="ulTimer">00:00</b> <button id="muteBtn" aria-label="Sound on">🔊</button> <button id="pauseBtn">⏸</button></span>
+      <span><b id="ulTimer">00:00</b> <button id="muteBtn" aria-label="Sound on">🔊</button> <button id="restartBtn" aria-label="Restart this game" title="Restart this game">↻</button> <button id="pauseBtn" aria-label="Pause" title="Pause">⏸</button></span>
     </div>
     <div class="stage-wrap" id="stageWrap">
       <div id="stage"></div>
@@ -882,6 +904,16 @@ $("muteBtn").addEventListener("click", ()=>{ FX.muted = !FX.muted; store.set("ul
 paintMute();
 $("resumeBtn").addEventListener("click", resumeGame);
 $("pauseRestart").addEventListener("click", ()=>UL.restart());
+$("restartBtn").addEventListener("click", ()=>UL.restart());
+/* a way home to the list of all games: in the Aliven app, and on the website where the hub lives */
+(function homeLink(){
+  let href = null;
+  if(UL.isNative()) href = "../index.html";
+  else if(/\.github\.io$/.test(location.hostname) && /^\/games\/[^/]+\/(index\.html)?$/.test(location.pathname)) href = "../";
+  const h = $("homeBtn"); if(!href || !h) return;
+  h.href = href + location.search; h.style.display = ""; document.body.classList.add("has-home");
+  h.addEventListener("click", ()=>{ try{ UL.save(); }catch(e){} });
+})();
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
 window.addEventListener("pagehide", ()=>UL.save());
 

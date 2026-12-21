@@ -362,6 +362,16 @@ $("muteBtn").addEventListener("click", ()=>{ FX.muted = !FX.muted; store.set("ul
 paintMute();
 $("resumeBtn").addEventListener("click", resumeGame);
 $("pauseRestart").addEventListener("click", ()=>UL.restart());
+$("restartBtn").addEventListener("click", ()=>UL.restart());
+/* a way home to the list of all games: in the Aliven app, and on the website where the hub lives */
+(function homeLink(){
+  let href = null;
+  if(UL.isNative()) href = "../index.html";
+  else if(/\.github\.io$/.test(location.hostname) && /^\/games\/[^/]+\/(index\.html)?$/.test(location.pathname)) href = "../";
+  const h = $("homeBtn"); if(!href || !h) return;
+  h.href = href + location.search; h.style.display = ""; document.body.classList.add("has-home");
+  h.addEventListener("click", ()=>{ try{ UL.save(); }catch(e){} });
+})();
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
 window.addEventListener("pagehide", ()=>UL.save());
 
