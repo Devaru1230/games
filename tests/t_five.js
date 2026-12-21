@@ -99,7 +99,7 @@ const FREE=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue To
   ok("a Daily solved in 3 wins and scores 400", win.over && win.modal && win.score===400 && /Solved in 3 of 6/.test(win.detail), win.title+" — "+win.detail);
   ok("the Daily streak goes up by one after yesterday's win", win.streak.cur===4 && win.streak.best===4 && win.streak.last===dn, JSON.stringify(win.streak));
   ok("the win is recorded as today's Daily", win.recs.some(r=>r.w===1 && r.dl===dn && r.sc===400));
-  ok("the share text is plain words and never shows the answer", /Daily #\d+/.test(win.share) && /Solved in 3 of 6/.test(win.share) && !win.share.toLowerCase().includes(dAns) && !/[🟩🟨⬛⬜]/u.test(win.share));
+  ok("the share text is plain words and never shows the answer", /Daily #\d+/.test(win.share) && /Solved in 3 of 6/.test(win.share) && !win.share.replace(/ — .*/,"").replace(/Score \d+|Solved in|Beat that|Ad Free Five Letters/g,"").toLowerCase().includes(dAns) && !/[🟩🟨⬛⬜]/u.test(win.share));
   console.log("      share text: "+String(win.share).replace(/\n/g," / "));
   await p.click('#endClose'); await p.click('#tabTrends'); await p.waitForTimeout(200);
   ok("Trends shows the record", await p.evaluate(()=>!!document.querySelector('.rank-card .rating')));

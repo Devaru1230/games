@@ -191,7 +191,7 @@ function applyPro(){
   $("proChip").style.display = UL.isPro() ? "" : "none";
   $("webNote").style.display = (!UL.isNative() && !UL.isPro()) ? "" : "none";
 }
-function grantPro(){ PRO = true; store.set("ul_pro", true); applyPro(); $("proVeil").classList.remove("show");
+function grantPro(){ PRO = true; store.set("ul_pro", true); store.set("sdk_pro", true); applyPro(); $("proVeil").classList.remove("show");
   UL.toast("Pro unlocked. Thank you — enjoy the full game."); if(GAME.onPro) GAME.onPro(); }
 UL.paywall = reason => {
   $("proTitle").textContent = GAME.name+" Pro";
@@ -202,6 +202,12 @@ UL.paywall = reason => {
 };
 /* use at the top of any Pro-only action:  if(!UL.requirePro("Unlimited undo is part of Pro.")) return; */
 UL.requirePro = reason => { if(UL.isPro()) return true; UL.paywall(reason); return false; };
+/* the Aliven Android app provides a native "PlayBilling" plugin; wrap it in the same shape */
+if(!window.PlayBilling && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PlayBilling){
+  const P = window.Capacitor.Plugins.PlayBilling;
+  window.PlayBilling = { purchase: async sku => (await P.purchase({sku})).ok === true,
+                         restore: async () => (await P.restore()).ok === true };
+}
 const Billing = {
   async purchase(sku){
     if(window.PlayBilling && window.PlayBilling.purchase) return await window.PlayBilling.purchase(sku);
@@ -217,7 +223,7 @@ const Billing = {
 };
 $("proClose").addEventListener("click", ()=>$("proVeil").classList.remove("show"));
 $("proBuy").addEventListener("click", async ()=>{ try{ if(await Billing.purchase(GAME.sku||"ul_pro_unlock")) grantPro(); }catch(e){ UL.toast("Purchase could not be completed."); } });
-$("proRestore").addEventListener("click", async ()=>{ try{ if(await Billing.restore()) grantPro(); }catch(e){ UL.toast("Could not reach Google Play."); } });
+$("proRestore").addEventListener("click", async ()=>{ try{ if(await Billing.restore()) grantPro(); else if(window.PlayBilling) UL.toast("No Pro purchase found on this Google account."); }catch(e){ UL.toast("Could not reach Google Play."); } });
 $("proChip").addEventListener("click", ()=>UL.toast("Pro is active on this device. Thank you."));
 
 /* ---------- themes (shared across games) ---------- */
@@ -356,6 +362,16 @@ $("muteBtn").addEventListener("click", ()=>{ FX.muted = !FX.muted; store.set("ul
 paintMute();
 $("resumeBtn").addEventListener("click", resumeGame);
 $("pauseRestart").addEventListener("click", ()=>UL.restart());
+$("restartBtn").addEventListener("click", ()=>UL.restart());
+/* a way home to the list of all games: in the Aliven app, and on the website where the hub lives */
+(function homeLink(){
+  let href = null;
+  if(UL.isNative()) href = "../index.html";
+  else if(/\.github\.io$/.test(location.hostname) && /^\/games\/[^/]+\/(index\.html)?$/.test(location.pathname)) href = "../";
+  const h = $("homeBtn"); if(!href || !h) return;
+  h.href = href + location.search; h.style.display = ""; document.body.classList.add("has-home");
+  h.addEventListener("click", ()=>{ try{ UL.save(); }catch(e){} });
+})();
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
 window.addEventListener("pagehide", ()=>UL.save());
 
@@ -434,21 +450,23 @@ function showLevelPicker(){
   const list = $("lvlList"); list.innerHTML = "";
   $("lvlBlurb").textContent = GAME.blurb || "Pick a level.";
   const row = (html, onClick, cls) => { const b = document.createElement("button"); b.className = "lvl"+(cls?" "+cls:""); b.innerHTML = html; b.addEventListener("click", onClick); list.appendChild(b); return b; };
-  if(UL.cur && !UL.cur.over) row("<b>↻ Restart this game</b><small>same game, fresh start</small>", ()=>UL.restart());
+  /* each row: a bright icon badge, the name and note, and a go arrow */
+  const tile = (ic, name, note, lock) => '<span class="lv-ic">'+ic+(lock?'<i class="lv-lock">🔒</i>':'')+'</span><span class="lv-tx"><b>'+name+'</b><small>'+note+'</small></span><span class="lv-go">'+(lock?"Pro":"›")+'</span>';
+  if(UL.cur && !UL.cur.over) row(tile("↻", "Restart this game", "same game, fresh start"), ()=>UL.restart(), "lv-restart");
   if(GAME.daily){
     const n = UL.dailyNum(), done = UL.kv("records", []).some(r=>r.dl===n && r.w);
-    const b = row("<b>⭐ Daily #"+n+"</b><small>"+(done?"✓ done — play again anytime":"same game for everyone today")+"</small>",
-      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); });
-    b.style.borderWidth = "2px";
+    row(tile(done?"✅":"⭐", "Daily #"+n, done?"✓ done — play again anytime":"same game for everyone today"),
+      ()=>{ $("lvlVeil").classList.remove("show"); switchTab(true); UL.start(GAME.daily, {daily:n}); }, "lv-daily");
   }
-  for(const l of GAME.levels){
+  const ICONS = ["🌱","🌿","🌳","⛰️","🚀","💎","👑"];
+  GAME.levels.forEach((l, i)=>{
     const locked = l.pro && !UL.isPro();
-    row("<b>"+l.name+"</b><small>"+(locked?"🔒 Pro":(l.note||""))+"</small>", ()=>{
+    row(tile(l.icon || ICONS[Math.min(i, ICONS.length-1)], l.name, l.note||"", locked), ()=>{
       $("lvlVeil").classList.remove("show");
       if(locked){ UL.paywall(l.name+" is part of Pro."); return; }
       switchTab(true); UL.start(l.id);
-    }, locked?"locked":"");
-  }
+    }, "lv-c"+(i%5)+(locked?" locked":""));
+  });
   $("lvlCancel").style.display = UL.cur ? "" : "none";
   pauseGame(); $("lvlVeil").classList.add("show");
 }
@@ -537,6 +555,8 @@ UL.boot = () => {
   applyPro(); applyTheme(store.get("ul_theme", null) || store.get("sdk_theme2", "clear"));
   const seen = UL.kv("seen", null); if(seen !== GAME.version){ UL.setKv("seen", GAME.version); if(seen) setTimeout(()=>UL.toast("Updated to v"+GAME.version+"."), 600); }
   if(GAME.mount) GAME.mount($("stage"));
+  if(!PRO && window.PlayBilling && window.PlayBilling.restore)   // reinstall or new phone: quietly bring Pro back
+    window.PlayBilling.restore().then(ok=>{ if(ok && !PRO){ PRO = true; store.set("ul_pro", true); store.set("sdk_pro", true); applyPro(); if(GAME.onPro) GAME.onPro(); } }).catch(()=>{});
   const sv = UL.kv("save", null);
   if(!profile){ fillChips(); $("nameVeil").classList.add("show"); }
   else if(sv && sv.state){ try{ UL.start(sv.level, {daily:sv.daily, restore:sv}); }catch(e){ UL.setKv("save", null); afterName(); } }

@@ -20,9 +20,9 @@ const GAME = {
   timer: true,
   daily: "one",
   levels: [
-    {id:"one",      name:"Draw one",      note:"the classic deal",                 draw:1, par:600},
-    {id:"three",    name:"Draw three",    note:"three cards at a time",  pro:1,    draw:3, par:900, parMoves:150},
-    {id:"winnable", name:"Winnable deal", note:"every deal can be won",  pro:1,    draw:1, par:600, winnable:1}
+    {id:"one",      icon:"🂡", name:"Draw one",      note:"the classic deal",                 draw:1, par:600},
+    {id:"three",    icon:"🃏", name:"Draw three",    note:"three cards at a time",  pro:1,    draw:3, par:900, parMoves:150},
+    {id:"winnable", icon:"🏆", name:"Winnable deal", note:"every deal can be won",  pro:1,    draw:1, par:600, winnable:1}
   ],
   proPerks: ["Draw-three mode","Winnable-only deals","Unlimited undo","Three extra themes"],
   tutorial: [
