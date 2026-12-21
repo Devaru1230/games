@@ -76,7 +76,8 @@ a:active .ic, .tapped .ic{transform:scale(.88)}
 <script>
 /* One line per game. Newest first. status: "new" | "live" | "soon". id is the game's storage name. */
 const GAMES = [
-  {id:"switches",  name:"Switches",     blurb:"Turn all the lights off", url:"switches/", status:"new", daily:1},
+  {id:"pipes",     name:"Pipes",        blurb:"Turn pipes, water the flowers", url:"pipes/", status:"new", daily:1},
+  {id:"switches",  name:"Switches",     blurb:"Turn all the lights off", url:"switches/", status:"live", daily:1},
   {id:"five",      name:"Five Letters", blurb:"Find the hidden word", url:"five/",      status:"live", daily:1},
   {id:"solitaire", name:"Solitaire",    blurb:"The classic deal",     url:"solitaire/", status:"live", daily:1},
   {id:"grid",      name:"Picture Grid", blurb:"Clues make a picture", url:"grid/",      status:"live", daily:1},
@@ -135,6 +136,12 @@ const ICONS = {
     <text x="32" y="36" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#D8541F">7</text>
     <text x="46" y="50" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#3D2B56">3</text>
     <text x="46" y="22" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#3D2B56">9</text>`,
+  pipes:`<defs><linearGradient id="g-pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5C9"/><stop offset="1" stop-color="#0B4F6B"/></linearGradient></defs>
+    <rect width="64" height="64" fill="url(#g-pp)"/>
+    <path d="M10 22 H30 V44 H50" fill="none" stroke="#C9783C" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M10 22 H30 V44 H50" fill="none" stroke="#7FF3FF" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="52" cy="44" r="7" fill="#FF7FB0"/><circle cx="52" cy="44" r="3" fill="#FFD84A"/>
+    <path d="M14 8 C14 8 9 14 9 17 a5 5 0 0 0 10 0 C19 14 14 8 14 8Z" fill="#7FF3FF"/>`,
   switches:`<defs><linearGradient id="g-sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E2C85"/><stop offset="1" stop-color="#120B2E"/></linearGradient>
     <radialGradient id="r-sw" cx=".4" cy=".35"><stop offset="0" stop-color="#FFF4C2"/><stop offset=".5" stop-color="#FFC93C"/><stop offset="1" stop-color="#E8890C"/></radialGradient></defs>
     <rect width="64" height="64" fill="url(#g-sw)"/>
