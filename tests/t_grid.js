@@ -42,12 +42,19 @@ const F='file://'+path.resolve(__dirname,'../out/grid.html');
   const wrong = await p.evaluate(()=>GAME.st.sol.findIndex(v=>!v));
   await dragCells(p, wrong, wrong);
   ok("gentle mode: a wrong fill shakes, becomes a cross and counts a mistake", await p.evaluate(w=>GAME.st.g[w]===2 && GAME.st.mistakes===1 && /Mistakes <b>1/.test(document.getElementById('ulStatA').innerHTML), wrong));
-  await p.click('.ctrl:has-text("Mark")'); const right = await p.evaluate(()=>GAME.st.sol.findIndex(v=>v)); await dragCells(p, right, right);
-  ok("Mark puts a cross without a mistake", await p.evaluate(r=>GAME.st.g[r]===2 && GAME.st.mistakes===1, right));
-  await p.evaluate(()=>{ GAME.undoMove(); GAME.undoMove(); }); await p.click('.ctrl:has-text("Fill")');
+  await p.click('.ctrl:has-text("Mark")'); const empty2 = await p.evaluate(()=>GAME.st.sol.findIndex((v,i)=>!v && GAME.st.g[i]===0)); await dragCells(p, empty2, empty2);
+  ok("Mark puts a cross on an empty square without a mistake", await p.evaluate(r=>GAME.st.g[r]===2 && GAME.st.mistakes===1, empty2));
+  const right = await p.evaluate(()=>GAME.st.sol.findIndex(v=>v)); await dragCells(p, right, right);
+  ok("gentle mode: a cross on a picture square shakes, fills in and counts a mistake", await p.evaluate(r=>GAME.st.g[r]===1 && GAME.st.mistakes===2 && /Mistakes <b>2/.test(document.getElementById('ulStatA').innerHTML), right));
+  await p.evaluate(()=>{ GAME.undoMove(); GAME.undoMove(); GAME.undoMove(); }); await p.click('.ctrl:has-text("Fill")');
   await p.click('.pg-opt'); const w2 = await p.evaluate(()=>GAME.st.sol.findIndex((v,i)=>!v && GAME.st.g[i]===0)); await dragCells(p, w2, w2);
-  ok("pure mode: no feedback, the wrong fill stays and no mistake is counted", await p.evaluate(w=>GAME.st.g[w]===1 && GAME.st.mistakes===1 && /Pure/.test(document.getElementById('ulStatA').textContent), w2));
-  await p.evaluate(()=>GAME.undoMove()); await p.click('.pg-opt');
+  ok("pure mode: no feedback, the wrong fill stays and no mistake is counted", await p.evaluate(w=>GAME.st.g[w]===1 && GAME.st.mistakes===2 && /Pure/.test(document.getElementById('ulStatA').textContent), w2));
+  await p.click('.ctrl:has-text("Mark")'); const r2 = await p.evaluate(()=>GAME.st.sol.findIndex((v,i)=>v && GAME.st.g[i]===0)); await dragCells(p, r2, r2);
+  ok("pure mode: a wrong cross stays and no mistake is counted", await p.evaluate(r=>GAME.st.g[r]===2 && GAME.st.mistakes===2, r2));
+  await p.evaluate(()=>{ GAME.undoMove(); GAME.undoMove(); }); await p.click('.ctrl:has-text("Fill")'); await p.click('.pg-opt');
+  ok("a saved gentle game with crosses on picture squares opens with those squares filled, so it can be finished", await p.evaluate(()=>{
+    const sv = JSON.parse(JSON.stringify(GAME.serialize())); const bad = sv.sol.map((v,i)=>v?i:-1).filter(i=>i>=0).slice(0,3); bad.forEach(i=>sv.g[i]=2);
+    const m = sv.mistakes; GAME.start({level:GAME.lvl, restore:sv}); return bad.every(i=>GAME.st.g[i]===1) && GAME.st.mistakes===m; }));
 
   // ---- hints: one free ----
   const h = await p.evaluate(()=>{ GAME.hint(); const used=GAME.st.hints, rowOk=[...Array(10).keys()].some(r=>[...Array(10).keys()].every(c=>{ const i=r*10+c; return GAME.st.g[i]===(GAME.st.sol[i]?1:2); }))||[...Array(10).keys()].some(c=>[...Array(10).keys()].every(r=>{ const i=r*10+c; return GAME.st.g[i]===(GAME.st.sol[i]?1:2); }));

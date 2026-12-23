@@ -1114,8 +1114,8 @@ const GAME = {
   name: "Ad Free Picture Grid",
   title: ["PICTURE","GRID"],
   icon: "🖼️",
-  version: "1.1",
-  changelog: [["1.1","A brighter look: a deep night board where filled squares are glowing gems, coloured from teal to pink across the picture, with sparkles and sounds when a line is done and a shimmer when the picture is complete."],["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
+  version: "1.2",
+  changelog: [["1.2","Gentle mistake help now also catches a cross on a square that belongs to the picture: it shakes and fills in, so a game can no longer get stuck."],["1.1","A brighter look: a deep night board where filled squares are glowing gems, coloured from teal to pink across the picture, with sparkles and sounds when a line is done and a shimmer when the picture is complete."],["1.0","First release: 5×5, 10×10, 15×15 and 20×20 puzzles, a Daily, gentle or pure mistakes, hints."]],
   blurb: "Number clues reveal a picture. Fill the squares that belong.",
   timer: true,
   daily: "medium",
@@ -1205,6 +1205,8 @@ const GAME = {
     this.lvl = level; this.stroke = null; this.ending = false;
     let st = restore ? JSON.parse(JSON.stringify(restore)) : null;
     if(!st){ const m = this.make(level.n); st = {n:level.n, sol:m.sol, g:new Array(level.n*level.n).fill(0), tool:"fill", mistakes:0, hints:0, undo:[], done:[]}; }
+    // games saved before 1.2 could hold crosses on picture squares in gentle mode; put those squares right so the picture can be finished
+    if(restore && !this.pure()) st.g.forEach((v,i)=>{ if(v === 2 && st.sol[i] === 1) st.g[i] = 1; });
     this.st = st; this.cl = this.clues(st.sol, st.n);
     this.build(); this.paint(); this.hud();
   },
@@ -1232,7 +1234,7 @@ const GAME = {
     this.undoBtn = UL.ctrl({icon:"undo", label:"Undo", onTap:()=>this.undoMove()});
     this.hintBtn = UL.ctrl({icon:"hint", label:"Hint", onTap:()=>this.hint()});
     const below = document.getElementById("below"), opt = document.createElement("button"); opt.className = "pg-opt"; below.appendChild(opt); this.optBtn = opt;
-    opt.addEventListener("click", ()=>{ UL.setKv("pure", !this.pure()); this.paintOpt(); UL.toast(this.pure() ? "Pure mode: no mistake help until the picture is complete." : "Gentle mode: a wrong square shakes and becomes a cross."); });
+    opt.addEventListener("click", ()=>{ UL.setKv("pure", !this.pure()); this.paintOpt(); UL.toast(this.pure() ? "Pure mode: no mistake help until the picture is complete." : "Gentle mode: a wrong fill becomes a cross, a wrong cross fills in."); });
     this.paintOpt(); this.bind();
   },
   paintOpt(){ this.optBtn.textContent = this.pure() ? "Mistake help: off (pure)" : "Mistake help: on (gentle)"; },
@@ -1277,6 +1279,8 @@ const GAME = {
     if(s.g[i] !== k.from) return;                                      // a stroke only changes squares that looked like the first one
     if(k.to === 1 && s.sol[i] !== 1 && !this.pure()){                 // gentle mode: a wrong fill shakes, turns into a cross, and stops the stroke
       s.g[i] = 2; s.mistakes++; k.stopped = true; k.mistake = true; UL.shake(this.cells[i]); UL.buzz("err"); this.paint(); this.hud(); return; }
+    if(k.to === 2 && s.sol[i] === 1 && !this.pure()){                 // gentle mode: a wrong cross on a picture square shakes, fills in, and stops the stroke
+      s.g[i] = 1; s.mistakes++; k.stopped = true; k.mistake = true; UL.shake(this.cells[i]); UL.buzz("err"); this.paint(); this.hud(); return; }
     s.g[i] = k.to; this.cells[i].classList.toggle("on", k.to===1); this.cells[i].classList.toggle("x", k.to===2);
     if(k.to === 1) UL.buzz("tap");
   },
