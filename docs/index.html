@@ -76,7 +76,8 @@ a:active .ic, .tapped .ic{transform:scale(.88)}
 <script>
 /* One line per game. Newest first. status: "new" | "live" | "soon". id is the game's storage name. */
 const GAMES = [
-  {id:"pipes",     name:"Pipes",        blurb:"Turn pipes, water the flowers", url:"pipes/", status:"new", daily:1},
+  {id:"jam",       name:"Block Jam",    blurb:"Drag blocks out through their gates", url:"jam/", status:"new", daily:1},
+  {id:"pipes",     name:"Pipes",        blurb:"Turn pipes, water the flowers", url:"pipes/", status:"live", daily:1},
   {id:"switches",  name:"Switches",     blurb:"Turn all the lights off", url:"switches/", status:"live", daily:1},
   {id:"five",      name:"Five Letters", blurb:"Find the hidden word", url:"five/",      status:"live", daily:1},
   {id:"solitaire", name:"Solitaire",    blurb:"The classic deal",     url:"solitaire/", status:"live", daily:1},
@@ -136,6 +137,16 @@ const ICONS = {
     <text x="32" y="36" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#D8541F">7</text>
     <text x="46" y="50" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#3D2B56">3</text>
     <text x="46" y="22" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="10" fill="#3D2B56">9</text>`,
+  jam:`<defs><linearGradient id="g-bj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3F86"/><stop offset="1" stop-color="#1B1640"/></linearGradient></defs>
+    <rect width="64" height="64" fill="url(#g-bj)"/>
+    <rect x="8" y="8" width="48" height="48" rx="7" fill="#16132E"/>
+    <rect x="25" y="3" width="20" height="6" rx="2" fill="#FF6FD0"/>
+    <rect x="57" y="30" width="5" height="18" rx="2" fill="#2EC5F5"/>
+    <rect x="12" y="12" width="12" height="26" rx="4" fill="#2EC5F5"/><rect x="14" y="14" width="6" height="3" rx="1.5" fill="#fff" opacity=".5"/>
+    <rect x="27" y="12" width="25" height="12" rx="4" fill="#FF6FD0"/><rect x="30" y="14" width="10" height="3" rx="1.5" fill="#fff" opacity=".5"/>
+    <rect x="27" y="27" width="12" height="25" rx="4" fill="#FFB020"/><rect x="29" y="29" width="6" height="3" rx="1.5" fill="#fff" opacity=".5"/>
+    <rect x="12" y="41" width="12" height="11" rx="4" fill="#5ED66B"/>
+    <path d="M45 33 L51 39 L45 45 L39 39 Z" fill="#9B6BFF"/>`,
   pipes:`<defs><linearGradient id="g-pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5C9"/><stop offset="1" stop-color="#0B4F6B"/></linearGradient></defs>
     <rect width="64" height="64" fill="url(#g-pp)"/>
     <path d="M10 22 H30 V44 H50" fill="none" stroke="#C9783C" stroke-width="11" stroke-linejoin="round"/>
