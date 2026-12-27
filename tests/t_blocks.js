@@ -67,7 +67,9 @@ const F='file://'+path.resolve(__dirname,'../out/blocks.html');
 
   // ---- a full game to the end, a personal best, records and Trends ----
   const end = await p.evaluate(async()=>{ UL.start("classic",{seed:2024}); let g=0;
-    while(!GAME.ending && g++<600){ const s=GAME.st, sh=BK_BYKEY[s.queue[0]]; let x=-1; for(let c=0;c+GAME.width(sh)<=8;c++) if(GAME.landing(s.board,8,sh,c)>=0){ x=c; break; } if(x<0) break; GAME.play(x); GAME.checkEnd(); }
+    while(!GAME.ending && g++<600){ const s=GAME.st; let x=-1;
+      for(let turn=0; turn<4 && x<0; turn++){ const sh=BK_BYKEY[s.queue[0]]; for(let c=0;c+GAME.width(sh)<=8;c++) if(GAME.landing(s.board,8,sh,c)>=0){ x=c; break; } if(x<0) GAME.rotateCur(); }
+      if(x<0) break; GAME.play(x); GAME.checkEnd(); }
     await new Promise(r=>setTimeout(r,1900));
     return {over:UL.cur.over, modal:document.getElementById('endVeil').classList.contains('show'), title:document.getElementById('endTitle').textContent, detail:document.getElementById('endDetail').textContent,
       recs:UL.kv("records",[]), best:UL.kv("best_classic",0), score:UL.cur.score, share:UL.cur.shareTxt, stuck:!GAME.canPlay(GAME.st)}; });
@@ -80,10 +82,15 @@ const F='file://'+path.resolve(__dirname,'../out/blocks.html');
 
   // ---- Quick: ends after 30 shapes ----
   const quick = await p.evaluate(async()=>{ UL.start("quick",{seed:5}); let g=0;
-    while(!GAME.ending && g++<200){ const s=GAME.st, sh=BK_BYKEY[s.queue[0]]; let best=null;
-      for(let x=0;x+GAME.width(sh)<=6;x++){ const y=GAME.landing(s.board,6,sh,x); if(y>=0 && (!best||y>best.y)) best={x,y}; } if(!best) break; GAME.play(best.x); GAME.checkEnd(); }
+    // a careful player: any turn, any column, keep the board low and free of holes
+    while(!GAME.ending && g++<200){ const s=GAME.st; let best=null;
+      for(const f of GAME.forms(BK_BYKEY[s.queue[0]])) for(let x=0;x+GAME.width(f)<=6;x++){ const y=GAME.landing(s.board,6,f,x); if(y<0) continue;
+        const bd=s.board.slice(); f.cells.forEach(([dx,dy])=>bd[(y+dy)*6+x+dx]=1); let full=0, holes=0, top=6; for(let r=0;r<6;r++){ let ok=1; for(let c=0;c<6;c++) if(!bd[r*6+c]) ok=0; full+=ok; }
+        for(let c=0;c<6;c++){ let seen=0; for(let r=0;r<6;r++){ if(bd[r*6+c]){ seen=1; top=Math.min(top,r); } else if(seen) holes++; } }
+        const sc=full*10-holes*4+top; if(!best||sc>best.sc) best={sc,f,x}; }
+      if(!best) break; s.queue[0]=best.f.key; GAME.paintQueue(); GAME.play(best.x); GAME.checkEnd(); }
     await new Promise(r=>setTimeout(r,1900)); return {placed:GAME.st.placed, over:UL.cur.over, detail:document.getElementById('endDetail').textContent}; });
-  ok("Quick ends after 30 shapes", quick.over && quick.placed===30, quick.placed+" placed — "+quick.detail);
+  ok("Quick ends after 30 shapes (a careful player gets there)", quick.over && quick.placed===30, quick.placed+" placed — "+quick.detail);
   await p.click('#endClose').catch(()=>{});
 
   // ---- Pro: Big and Master ----
@@ -98,8 +105,8 @@ const F='file://'+path.resolve(__dirname,'../out/blocks.html');
     const hb = await pp.locator('.ctrl', {hasText:'Hold'}).boundingBox(); const nx = await pp.evaluate(()=>GAME.st.queue[1]);
     await pp.mouse.click(hb.x+hb.width/2, hb.y+hb.height/2); await pp.waitForTimeout(80);
     ok("Master: Hold keeps the shape aside and the next one comes up", await pp.evaluate(nx=>GAME.st.hold==="0,0;0,1;0,2" && GAME.st.queue[0]===nx, nx));
-    ok("Master: the end check counts rotations and the held shape", await pp.evaluate(()=>{ const st={n:2, board:[0,1,0,1], queue:["0,0;1,0","0,0","0,0"], hold:null, master:true};
-      const a=GAME.canPlay(st); st.master=false; const c=GAME.canPlay(st); st.hold="0,0"; const d=GAME.canPlay(st); return a && !c && !d; }));
+    ok("the end check counts turned shapes in every mode, and the held shape in Master", await pp.evaluate(()=>{ const st={n:2, board:[0,1,0,1], queue:["0,0;1,0","0,0","0,0"], hold:null, master:true};
+      const a=GAME.canPlay(st); st.master=false; const c=GAME.canPlay(st); const st2={n:2, board:[0,1,1,1], queue:["0,0;1,0","0,0","0,0"], hold:"0,0", master:true}; const d=GAME.canPlay(st2); st2.master=false; const e=GAME.canPlay(st2); return a && c && d && !e; }));
     await cP.close(); }
 
   // ---- Daily ----
@@ -109,21 +116,26 @@ const F='file://'+path.resolve(__dirname,'../out/blocks.html');
   ok("the Daily is identical on two devices", d1===d2);
 
   // ---- 300 games by a random-valid bot ----
-  const bot = await p.evaluate(()=>{ const bad=[], tiers={1:0,2:0,3:0,4:0}; let drops=0, games=0;
+  const bot = await p.evaluate(()=>{ const bad=[], lens=[], tiers={1:0,2:0,3:0,4:0}; let drops=0, games=0;
     for(let g=0; g<300; g++){ UL.rng.s=4000+g*7919; const L=GAME.levels[g%3]; const st={n:L.n, board:new Array(L.n*L.n).fill(0), queue:[], hold:null, placed:0, lines:0, streak:0, master:false, limit:L.limit||0}; games++;
       GAME.refill(st);
-      for(let k=0;k<3000;k++){ if(st.limit && st.placed>=st.limit) break; const sh=BK_BYKEY[st.queue[0]];
-        const cols=[]; for(let x=0;x+GAME.width(sh)<=st.n;x++) if(GAME.landing(st.board,st.n,sh,x)>=0) cols.push(x);
+      let k=0; for(;k<3000;k++){ if(st.limit && st.placed>=st.limit) break; const sh=BK_BYKEY[st.queue[0]];
+        let cols=[]; const colsFor=sh=>{ const c=[]; for(let x=0;x+GAME.width(sh)<=st.n;x++) if(GAME.landing(st.board,st.n,sh,x)>=0) c.push(x); return c; }; cols=colsFor(sh);
+        if(!cols.length){ for(const f of GAME.forms(sh)){ if(colsFor(f).length){ st.queue[0]=f.key; break; } } }
+        const sh2=BK_BYKEY[st.queue[0]]; if(sh2!==sh){ cols=colsFor(sh2); }
+        const next1=st.queue[1];
         if(!cols.length){ if(GAME.canPlay(st)) bad.push("stopped while a shape fits"); break; }
-        const x=cols[UL.rnd(cols.length)], y=GAME.landing(st.board,st.n,sh,x), before=st.board.slice(), cnt=before.filter(Boolean).length;
-        if(GAME.fits(before,st.n,sh,x,y+1)) bad.push("did not fall all the way");
+        const shp=BK_BYKEY[st.queue[0]]; const x=cols[UL.rnd(cols.length)], y=GAME.landing(st.board,st.n,shp,x), before=st.board.slice(), cnt=before.filter(Boolean).length;
+        if(GAME.fits(before,st.n,shp,x,y+1)) bad.push("did not fall all the way");
         const r=GAME.drop(st,x); drops++; if(!r){ bad.push("valid drop refused"); break; }
         const check=before.slice(); r.placed.forEach(i=>check[i]=1); r.rows.forEach(rr=>{ for(let c=0;c<st.n;c++) if(!check[rr*st.n+c]) bad.push("cleared a row that was not full"); });
-        if(st.board.filter(Boolean).length !== cnt + sh.cells.length - r.lines*st.n) bad.push("blocks lost or made up");
+        if(st.board.filter(Boolean).length !== cnt + shp.cells.length - r.lines*st.n) bad.push("blocks lost or made up");
+        if(st.queue[0]!==next1) bad.push("an upcoming shape changed");
         if(r.points<=0) bad.push("score did not grow");
-        if(r.lines){ const t=(r.streak>=5||r.lines>=4||r.empty)?4:r.lines>=3?3:r.lines===2?2:1; tiers[t]++; } } }
-    return {bad:[...new Set(bad)], drops, perGame:Object.fromEntries(Object.entries(tiers).map(([k,v])=>[k,(v/games).toFixed(2)]))}; });
-  ok("300 bot games: shapes fall all the way, only full rows clear, no block is lost, the end comes only when nothing fits", bot.bad.length===0, bot.bad.join(", ")||bot.drops+" drops");
+        if(r.lines){ const t=(r.streak>=5||r.lines>=4||r.empty)?4:r.lines>=3?3:r.lines===2?2:1; tiers[t]++; } } if(!st.limit && k>=3000) bad.push("a game never ended"); if(!st.limit) lens.push(st.placed); }
+    return {bad:[...new Set(bad)], drops, avgLen:Math.round(lens.reduce((a,b)=>a+b,0)/lens.length), maxLen:Math.max(...lens), perGame:Object.fromEntries(Object.entries(tiers).map(([k,v])=>[k,(v/games).toFixed(2)]))}; });
+  ok("300 bot games (turning shapes when needed): shapes fall all the way, only full rows clear, no block is lost, the end comes only when nothing fits", bot.bad.length===0, bot.bad.join(", ")||bot.drops+" drops");
+  ok("every game ends: upcoming shapes never change to fit, and shapes grow bigger over time", !bot.bad.includes("a game never ended") && !bot.bad.includes("an upcoming shape changed") && bot.maxLen<1500, "a random player lasts "+bot.avgLen+" shapes on average, longest "+bot.maxLen);
   ok("tier 4 praise is rare (under once a game for a random player)", +bot.perGame[4] < 1, "per game: "+JSON.stringify(bot.perGame));
 
   // ---- small and tall phones: fits, and a real touch drops a shape ----
