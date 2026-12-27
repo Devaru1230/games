@@ -8,6 +8,7 @@
    ===================================================================== */
 const SHELL_VERSION = "1.0";
 /* Family unlock: only a SHA-256 fingerprint of the key lives here, never the key itself. */
+const REVIEW_HASH = "2db3fc0245d05e926bc3c1b2322cd59dd592d811a77a1a1c94de9ad838442ef7";
 const FAMILY_HASH = "fc0b91ea84d8294bbaacbaf19726c66b726bd75bb28d8acf3cd7e9646d3e2efc";
 function ulHash(s){const K=[],H=[1779033703,-1150833019,1013904242,-1521486534,1359893119,-1694144372,528734635,1541459225];
 for(let n=2,c=0;c<64;n++){let p=1;for(let d=2;d*d<=n;d++)if(n%d===0){p=0;break}if(p)K[c++]=(Math.pow(n,1/3)%1)*4294967296|0}
@@ -533,10 +534,16 @@ function drawLine(cv, data, flags){
 $("verChip").addEventListener("click", ()=>{
   $("verTitle").textContent = GAME.name+" v"+GAME.version+(UL.isPro()?" Pro":"");
   $("verNotes").innerHTML = (GAME.changelog||[]).map(c=>"<b>v"+c[0]+"</b>"+c[1]).join("");
-  $("verGoPro").style.display = UL.isPro() ? "none" : ""; pauseGame(); $("verVeil").classList.add("show");
+  $("verGoPro").style.display = UL.isPro() ? "none" : ""; $("verCodeLink").style.display = UL.isPro() ? "none" : ""; $("verCodeRow").style.display = "none"; pauseGame(); $("verVeil").classList.add("show");
 });
 $("verClose").addEventListener("click", ()=>$("verVeil").classList.remove("show"));
 $("verGoPro").addEventListener("click", ()=>{ $("verVeil").classList.remove("show"); UL.paywall(); });
+$("verCodeLink").addEventListener("click", ()=>{ $("verCodeRow").style.display = ""; $("verCodeLink").style.display = "none"; $("verCode").focus(); });
+function useProCode(){ const raw = $("verCode").value.trim(), h = ulHash(raw.toUpperCase());
+  if(raw && (h===REVIEW_HASH || ulHash(raw)===FAMILY_HASH || h===FAMILY_HASH)){ $("verCode").value = ""; $("verVeil").classList.remove("show"); grantPro(); }
+  else { UL.shake($("verCodeRow")); UL.buzz("err"); UL.toast("That code doesn't match. Check it and try again."); } }
+$("verCodeGo").addEventListener("click", useProCode);
+$("verCode").addEventListener("keydown", e=>{ if(e.key==="Enter") useProCode(); });
 $("verReset").addEventListener("click", ()=>{
   if(!confirm("Clear all scores, trends and the saved game for "+GAME.name+"? Your player name and theme stay.")) return;
   UL.setKv("records", []); UL.setKv("save", null); if(GAME.onReset) GAME.onReset();
