@@ -1,0 +1,41 @@
+/* Ad Free Block Jam. Our own palette: a deep indigo tray with a soft lilac rim, glossy jewel blocks
+   (each colour also carries its own symbol, so colour is never the only clue) and glowing gates cut into the rim. */
+.bj-board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:22px;touch-action:none;
+  --bj-rim:#2A2350; --bj-rim-hi:#4A3F86; --bj-floor:#16132E; --bj-well:rgba(255,255,255,.045);
+  --bj-ruby:#FF4D6D; --bj-ruby-lo:#B3133A; --bj-amber:#FFB020; --bj-amber-lo:#C26A00; --bj-lime:#5ED66B; --bj-lime-lo:#1E8F3A;
+  --bj-aqua:#2EC5F5; --bj-aqua-lo:#0A6FB0; --bj-violet:#9B6BFF; --bj-violet-lo:#5A2FC4; --bj-pink:#FF6FD0; --bj-pink-lo:#B8238C;
+  background:linear-gradient(160deg, var(--bj-rim-hi), var(--bj-rim) 60%);
+  box-shadow:0 12px 28px rgba(10,6,40,.45), inset 0 2px 0 rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.25)}
+.bj-floor{position:absolute;inset:var(--wall);border-radius:10px;
+  background:radial-gradient(120% 90% at 50% 0%, #241F4A 0%, var(--bj-floor) 70%);box-shadow:inset 0 3px 10px rgba(0,0,0,.55)}
+.bj-cells i{position:absolute;width:var(--cs);height:var(--cs);pointer-events:none}
+.bj-cells i::after{content:"";position:absolute;inset:4px;border-radius:8px;background:var(--bj-well)}
+/* gates: a glowing slot in the rim, with the colour's symbol */
+.bj-gate{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;z-index:1;
+  background:var(--g);box-shadow:0 0 12px var(--g), inset 0 0 0 2px rgba(255,255,255,.55)}
+.bj-gate::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.35;
+  background:repeating-linear-gradient(45deg, rgba(255,255,255,.9) 0 3px, transparent 3px 8px)}
+.bj-gsym{width:calc(var(--wall)*1.7);height:calc(var(--wall)*1.7);flex:none;fill:#fff;position:relative;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.bj-gate.bj-ruby{--g:var(--bj-ruby)} .bj-gate.bj-amber{--g:var(--bj-amber)} .bj-gate.bj-lime{--g:var(--bj-lime)}
+.bj-gate.bj-aqua{--g:var(--bj-aqua)} .bj-gate.bj-violet{--g:var(--bj-violet)} .bj-gate.bj-pink{--g:var(--bj-pink)}
+@keyframes bj-gulpk{0%{transform:scale(1)}40%{transform:scale(1.18);filter:brightness(1.5)}100%{transform:scale(1)}}
+.bj-gate.bj-gulp{animation:bj-gulpk .3s ease-out}
+/* blocks: glossy jewels with a white symbol */
+.bj-block{position:absolute;left:0;top:0;padding:0;border:0;margin:0;cursor:grab;z-index:2;border-radius:12px;
+  touch-action:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--b) 70%, #fff) 0%, var(--b) 45%, var(--bl) 100%);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.55), 0 4px 8px rgba(0,0,0,.4);
+  transition:transform .12s cubic-bezier(.3,1.3,.5,1), opacity .2s}
+.bj-shine{position:absolute;left:10%;top:7%;width:46%;height:22%;border-radius:999px;background:rgba(255,255,255,.45);pointer-events:none;max-height:16px}
+.bj-sym{width:calc(var(--cs)*.82);height:calc(var(--cs)*.82);flex:none;fill:rgba(255,255,255,.92);filter:drop-shadow(0 2px 0 rgba(0,0,0,.18));pointer-events:none}
+.bj-block.bj-ruby{--b:var(--bj-ruby);--bl:var(--bj-ruby-lo)} .bj-block.bj-amber{--b:var(--bj-amber);--bl:var(--bj-amber-lo)}
+.bj-block.bj-lime{--b:var(--bj-lime);--bl:var(--bj-lime-lo)} .bj-block.bj-aqua{--b:var(--bj-aqua);--bl:var(--bj-aqua-lo)}
+.bj-block.bj-violet{--b:var(--bj-violet);--bl:var(--bj-violet-lo)} .bj-block.bj-pink{--b:var(--bj-pink);--bl:var(--bj-pink-lo)}
+.bj-block.bj-held{z-index:3;cursor:grabbing;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.55), 0 10px 18px rgba(0,0,0,.5), 0 0 0 3px rgba(255,255,255,.85)}
+.bj-block.bj-out{transition:transform .22s cubic-bezier(.5,0,.8,.4), opacity .22s;opacity:0;pointer-events:none}
+.bj-block:focus-visible{outline:3px solid #FFE36E;outline-offset:2px}
+@keyframes bj-hintk{0%,100%{box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), 0 0 0 0 #FFE36E}40%{box-shadow:inset 0 -5px 0 rgba(0,0,0,.22), 0 0 0 5px #FFE36E, 0 0 22px #FFE36E}}
+.bj-block.bj-hinted{animation:bj-hintk .9s ease-out}
+@keyframes bj-donek{0%{filter:brightness(1)}40%{filter:brightness(1.35)}100%{filter:brightness(1)}}
+.bj-board.bj-done{animation:bj-donek .6s ease-out}
+@media (prefers-reduced-motion: reduce){ .bj-block,.bj-block.bj-out{transition:none} .bj-gate.bj-gulp,.bj-block.bj-hinted,.bj-board.bj-done{animation:none} }
