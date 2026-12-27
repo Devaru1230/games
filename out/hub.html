@@ -76,7 +76,8 @@ a:active .ic, .tapped .ic{transform:scale(.88)}
 <script>
 /* One line per game. Newest first. status: "new" | "live" | "soon". id is the game's storage name. */
 const GAMES = [
-  {id:"jam",       name:"Block Jam",    blurb:"Drag blocks out through their gates", url:"jam/", status:"new", daily:1},
+  {id:"chess",     name:"Chess Mates",  blurb:"Find the checkmate in 1, 2, 3 or 4", url:"chess/", status:"new", daily:1},
+  {id:"jam",       name:"Block Jam",    blurb:"Drag blocks out through their gates", url:"jam/", status:"live", daily:1},
   {id:"pipes",     name:"Pipes",        blurb:"Turn pipes, water the flowers", url:"pipes/", status:"live", daily:1},
   {id:"switches",  name:"Switches",     blurb:"Turn all the lights off", url:"switches/", status:"live", daily:1},
   {id:"five",      name:"Five Letters", blurb:"Find the hidden word", url:"five/",      status:"live", daily:1},
@@ -91,6 +92,11 @@ const GAMES = [
 ];
 /* Each icon is drawn here (no image files): a bright background and a little picture of the game. */
 const ICONS = {
+  chess:`<defs><linearGradient id="g-cm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E7487"/><stop offset="1" stop-color="#1E3F4C"/></linearGradient></defs>
+    <rect width="64" height="64" fill="url(#g-cm)"/>
+    <g fill="#E4F1F2" opacity=".22"><rect x="0" y="0" width="16" height="16"/><rect x="32" y="0" width="16" height="16"/><rect x="16" y="16" width="16" height="16"/><rect x="48" y="16" width="16" height="16"/><rect x="0" y="32" width="16" height="16"/><rect x="32" y="32" width="16" height="16"/><rect x="16" y="48" width="16" height="16"/><rect x="48" y="48" width="16" height="16"/></g>
+    <g fill="#FFF8EA" stroke="#1E3F4C" stroke-width="1.6" stroke-linejoin="round"><path d="M22 50h20l-2-5H24z"/><path d="M25 45l2-15h10l2 15z"/><rect x="24" y="26" width="16" height="5" rx="1.5"/><path d="M26 26l-1-6h4v3h2v-3h2v3h2v-3h4l-1 6z"/></g>
+    <circle cx="47" cy="17" r="6" fill="#F2B544" stroke="#1E3F4C" stroke-width="1.4"/><path d="M44.5 17l2 2 3.5-4" fill="none" stroke="#1E3F4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
   five:`<defs><linearGradient id="g-five" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C6BFF"/><stop offset="1" stop-color="#2A2F9E"/></linearGradient></defs>
     <rect width="64" height="64" fill="url(#g-five)"/>
     <rect x="9" y="18" width="22" height="24" rx="5" fill="#FFC93C"/><text x="20" y="37" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="17" fill="#3A2500">A</text><rect x="14" y="38" width="12" height="2" rx="1" fill="#3A2500"/>
