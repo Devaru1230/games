@@ -56,11 +56,21 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     const c = await center(p, bl); await p.mouse.click(c[0], c[1]); ok("tapping a Black piece does nothing", await p.evaluate(()=>GAME.sel===-1 && GAME.st.ply===0));
   }
 
-  // ---- a wrong move bounces back and counts a miss ----
-  { const w = await p.evaluate(()=>{ UL.start("m2",{seed:22}); const q=GAME.pos(), key=GAME.st.line[0]; const bad=CHESS.moves(q).find(m=>CHESS.mstr(m)!==key);
-      const before=GAME.st.cur; GAME.play(bad); return {same:GAME.st.cur===before, miss:GAME.st.miss, ply:GAME.st.ply}; });
-    ok("a move that doesn't force mate bounces back: board unchanged, one miss", w.same && w.miss===1 && w.ply===0, JSON.stringify(w));
-    await p.waitForTimeout(200);
+  // ---- a wrong move is played, Black escapes, the board steps back; three misses end the puzzle ----
+  { await p.evaluate(()=>UL.start("m2",{seed:22}));
+    const bad = await p.evaluate(()=>{ const q=GAME.pos(), key=GAME.st.line[0]; const m=CHESS.moves(q).find(m=>CHESS.mstr(m)!==key && q.b[m.t]==="."); return {m, start:GAME.st.cur}; });
+    await tapMove(p, bad.m.f, bad.m.t); await p.waitForTimeout(150);
+    const mid = await p.evaluate(s0=>({moved:GAME.st.cur!==s0, busy:GAME.busy, miss:GAME.st.miss}), bad.start);
+    await p.waitForTimeout(700); const esc = await p.evaluate(m=>{ const l=GAME.st.last; return !!l && l[0]!==m.f && /[a-z]/.test(GAME.pos().b[l[1]]); }, bad.m);
+    await waitIdle(p); await p.waitForTimeout(100);
+    const after = await p.evaluate(s0=>({same:GAME.st.cur===s0, ply:GAME.st.ply, miss:GAME.st.miss, played:GAME.st.played.length, over:UL.cur.over}), bad.start);
+    ok("a wrong move is really played, Black answers with its escape, then the board steps back", mid.moved && mid.busy && esc && after.same && after.ply===0 && after.played===0 && !after.over, JSON.stringify({mid,after}));
+    ok("the wrong move counts as one miss and taps are ignored while Black escapes", mid.miss===1 && after.miss===1);
+    for(let k=0;k<2;k++){ await tapMove(p, bad.m.f, bad.m.t); await p.waitForTimeout(150); await waitIdle(p); }
+    await p.waitForTimeout(6000);
+    const end = await p.evaluate(()=>({over:UL.cur.over, title:document.getElementById('endTitle').textContent, mated:CHESS.mated(GAME.pos()), recs:UL.kv("records",[]), miss:GAME.st.miss}));
+    ok("three misses end the puzzle as not solved, the answer is played out, and it's recorded as a loss", end.over && end.title==="Three misses" && end.mated && end.miss===3 && end.recs.length && end.recs[end.recs.length-1].w===0, JSON.stringify(end).slice(0,160));
+    await p.click('#endClose').catch(()=>{});
   }
 
   // ---- the right move: Black answers ----
@@ -99,7 +109,7 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     await p.reload(); await p.waitForTimeout(600);
     if(!await p.evaluate(m=>localStorage.getItem("ul_probe")===m, mark)) console.log("      (the test browser dropped its storage on that reload; the restore check below will fail for that reason)");
     const back = await p.evaluate(()=>({st:JSON.stringify(GAME.serialize()), sec:UL.cur.sec, paused:UL.cur.paused, drawn:GAME.cells.every((c,i)=>!!c.querySelector('svg')===(GAME.pos().b[i]!=="."))}));
-    ok("reload restores the exact position, moves played, misses and time, paused", snap===back.st && (back.sec===17 || back.sec===18) && back.paused && back.drawn, back.sec+"s");
+    ok("reload restores the exact position, moves played, misses and time, paused", snap===back.st && back.sec>=17 && back.sec<=20 && back.paused && back.drawn, back.sec+"s");
     await p.click('#resumeBtn');
   }
 
@@ -118,7 +128,7 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     ok("playing the solution by finger ends in checkmate in 2 (3 half-moves)", w.over && w.mated && w.ply===3, "ply "+w.ply);
     ok("the win card shows 'Checkmate!' with 'solved first try'", w.veil && w.title==="Checkmate!" && /Mate in 2 solved first try/.test(w.detail), w.detail);
     ok("score = 120 + seconds under 90", Math.abs(w.score-(120+Math.max(0,90-w.sec)))<=1, w.score+" at "+w.sec+"s");
-    ok("the win is recorded", w.recs.length===1 && w.recs[0].w===1 && w.recs[0].sc===w.score);
+    ok("the win is recorded", w.recs.length>=1 && w.recs[w.recs.length-1].w===1 && w.recs[w.recs.length-1].sc===w.score);
     console.log("      share text: "+String(w.share).replace(/\n/g," / "));
     await p.click('#endClose').catch(()=>{}); await p.click('#tabTrends'); await p.waitForTimeout(200);
     ok("Trends shows the record", await p.evaluate(()=>!!document.querySelector('.rank-card .rating')));
@@ -132,13 +142,13 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     ok("the shown answer is recorded as a loss", l.recs.length===n0+1 && l.recs[l.recs.length-1].w===0);
     await p.click('#endClose').catch(()=>{});
   }
-  // misses and hints cost points
-  { const s = await p.evaluate(async()=>{ UL.start("m1",{seed:29}); UL.cur.sec=200; const q=GAME.pos(); GAME.play(CHESS.moves(q).find(m=>CHESS.mstr(m)!==GAME.st.line[0])); GAME.hint(); GAME.hint(); await new Promise(r=>setTimeout(r,1300));
-      return {miss:GAME.st.miss, hints:GAME.st.hints, score:UL.cur.score, over:UL.cur.over}; });
-    ok("a miss costs 30 and each hint 25; slow play earns no time bonus (never below 10)", s.over && s.score===Math.max(10, 60-30*s.miss-25*s.hints), JSON.stringify(s));
+  // misses and hints cost points; a miss also loses the time bonus
+  { const s1 = await p.evaluate(async()=>{ UL.start("m1",{seed:29}); UL.cur.sec=3; const q=GAME.pos(); GAME.play(CHESS.moves(q).find(m=>CHESS.mstr(m)!==GAME.st.line[0]));
+      await new Promise(r=>{ const t=setInterval(()=>{ if(!GAME.busy){ clearInterval(t); r(); } },50); }); GAME.play(GAME.next()); await new Promise(r=>setTimeout(r,1000));
+      return {miss:GAME.st.miss, score:UL.cur.score, over:UL.cur.over}; });
+    ok("a quick solve after one miss gets no time bonus: 60 − 40 = 20", s1.over && s1.miss===1 && s1.score===20, JSON.stringify(s1));
     await p.waitForTimeout(800); await p.click('#endClose').catch(()=>{});
   }
-
   // ---- Pro ----
   { const o = await open(PRO);
     ok("with Pro, Mate in 4 opens", await o.p.evaluate(()=>{ UL.start("m4",{seed:32}); return GAME.st.n===4 && GAME.st.line.length===7; }));

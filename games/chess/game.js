@@ -1201,8 +1201,8 @@ const GAME = {
   name: "Ad Free Chess Mates",
   title: ["CHESS","MATES"],
   icon: "♟️",
-  version: "1.0",
-  changelog: [["1.0","First release: mate in 1, 2 and 3 free, mate in 4 in Pro, a Daily, hints and Show answer."]],
+  version: "1.1",
+  changelog: [["1.1","A wrong move is now played out: Black shows its escape, then the board steps back. Three misses and the answer is shown, and any miss loses the time bonus."],["1.0","First release: mate in 1, 2 and 3 free, mate in 4 in Pro, a Daily, hints and Show answer."]],
   blurb: "White to move. Find the forced checkmate.",
   timer: true,
   daily: "m2",
@@ -1215,7 +1215,7 @@ const GAME = {
   proPerks: ["Mate in 4 puzzles","Unlimited hints","Three extra themes","Score chart and level breakdown"],
   tutorial: [
     {icon:"♔", title:"White to move", body:"You play White, from the bottom of the board. Find the moves that force checkmate in the number of moves shown. The computer plays Black and defends as well as it can."},
-    {icon:"👆", title:"Tap, then tap", body:"Tap a piece to see where it can go, then tap a square. You can also drag it. A move that doesn't force mate bounces back and counts as a miss."},
+    {icon:"👆", title:"Tap, then tap", body:"Tap a piece to see where it can go, then tap a square. You can also drag it. A move that doesn't force mate is played, Black shows its escape, and the board steps back. Three misses and the answer is shown."},
     {icon:"💡", title:"Stuck?", body:"A hint lights up the piece to move; a second hint shows where it goes. Show answer plays the whole solution, but the puzzle won't count as solved."}
   ],
   FREE_HINTS: 3,
@@ -1280,7 +1280,7 @@ const GAME = {
   },
   hud(){
     const s = this.st, cap = UL.isPro() ? Infinity : this.FREE_HINTS, hl = cap - s.hints, k = this.left();
-    UL.setStat(s.shown ? "Answer shown" : "Mate in <b>"+k+"</b>"+(s.n > 1 ? " · move "+((s.ply >> 1) + 1)+"/"+s.n : "")+(s.miss ? " · misses <b>"+s.miss+"</b>" : ""));
+    UL.setStat(s.shown ? "Answer shown" : "Mate in <b>"+k+"</b>"+(s.n > 1 ? " · move "+((s.ply >> 1) + 1)+"/"+s.n : "")+(s.miss ? " · misses <b>"+s.miss+"</b>/"+this.MAX_MISS : ""));
     this.hintBtn.setLabel(UL.isPro() ? "Hint ∞" : "Hint "+Math.max(0, hl)); this.hintBtn.classList.toggle("dim", !UL.isPro() && hl <= 0);
   },
 
@@ -1329,11 +1329,7 @@ const GAME = {
   play(m, fromHint){
     const s = this.st, from = m.f, pos = this.pos();
     this.sel = -1;
-    if(!this.good(m)){
-      s.miss++; this.paint(); UL.shake(this.cells[from]); UL.buzz("err"); this.hud(); UL.save();
-      if(s.miss === 1) UL.toast(this.left() === 1 ? "That isn't checkmate. Look for a move that leaves Black no escape." : "That lets Black off the hook. Look for a move that forces mate in "+this.left()+".");
-      return;
-    }
+    if(!this.good(m)) return this.wrong(m);
     const onLine = !s.off && s.line[s.ply] === CHESS.mstr(m);
     const first = s.ply === 0, quiet = !CHESS.inCheck((()=>{ const q = this.pos(); CHESS.make(q, m); return q; })(), false) && pos.b[m.t] === ".";
     if(!onLine) s.off = true;
@@ -1352,6 +1348,29 @@ const GAME = {
       if(!r){ try{ r = CHESS.defend(p, this.left(), {n:0, max:600000}); }catch(e){ r = CHESS.moves(p)[0]; } }
       CHESS.make(p, r); s.cur = CHESS.pack(p); s.last = [r.f, r.t]; s.played.push(CHESS.mstr(r)); s.ply++;
       this.busy = false; this.paint(); this.pop(r.t); UL.sfx("tap"); this.hud(); UL.save(); }, 420);
+  },
+  /* a legal move that doesn't force mate: it is played, Black shows the escape, then both moves step back.
+     It counts as a miss; after MAX_MISS misses the puzzle ends as not solved and the answer is shown. */
+  MAX_MISS: 3,
+  wrong(m){
+    const s = this.st, back = {cur:s.cur, ply:s.ply, last:s.last, played:s.played.slice()}, p = this.pos(), k = this.left();
+    s.miss++; this.busy = true; UL.buzz("err"); UL.save();          // saved before the move: a reload lands on the position before it
+    CHESS.make(p, m); s.cur = CHESS.pack(p); s.last = [m.f, m.t]; this.paint(); this.pop(m.t); UL.sfx("place");
+    const blackMoves = CHESS.moves(p);
+    let why;
+    if(!blackMoves.length) why = "Stalemate: Black can't move but isn't in check. That's a draw.";
+    else why = k === 1 ? "Not checkmate: Black gets out." : "Black slips out of the net.";
+    this.later(()=>{
+      if(blackMoves.length){ let r; try{ r = CHESS.defend(p, Math.max(1, k - 1), {n:0, max:300000}); }catch(e){ r = null; }
+        if(!r) r = blackMoves.find(x=>{ const u = CHESS.make(p, x); const esc = k === 1 || !CHESS.mateIn(p, 1, {n:0, max:20000}); CHESS.unmake(p, u); return esc; }) || blackMoves[0];
+        CHESS.make(p, r); s.cur = CHESS.pack(p); s.last = [r.f, r.t]; this.paint(); this.pop(r.t); UL.sfx("tap"); }
+      UL.toast(why + (s.miss < this.MAX_MISS ? " Try again ("+(this.MAX_MISS - s.miss)+" left)." : ""));
+      UL.shake(this.board);
+      this.later(()=>{
+        Object.assign(s, back); this.paint(); this.hud(); UL.save();
+        if(s.miss >= this.MAX_MISS){ this.reveal("Three misses"); return; }
+        this.busy = false; }, 1300);
+    }, 450);
   },
   pop(sq){ const el = this.cells[sq].querySelector(".cp-pi"); el.classList.remove("cp-in"); void el.offsetWidth; el.classList.add("cp-in"); },
   /* next White move: the stored line when on it, otherwise a fresh search */
@@ -1372,9 +1391,12 @@ const GAME = {
   answer(){
     if(this.locked()) return;
     if(!confirm("Show the answer? This puzzle won't count as solved.")) return;
-    const s = this.st; s.shown = true; this.busy = true; this.sel = -1; this.hud(); UL.save();
+    this.reveal("Answer shown");
+  },
+  reveal(title){
+    const s = this.st; s.shown = true; s.endTitle = title; this.busy = true; this.sel = -1; this.hud(); UL.save();
     const step = ()=>{ const p = this.pos();
-      if(CHESS.mated(p)){ this.busy = false; UL.save(); return this.later(()=>UL.end({won:false, title:"Answer shown", line:this.lvl.name+": answer shown"}), 700); }
+      if(CHESS.mated(p)){ this.busy = false; UL.save(); return this.later(()=>UL.end({won:false, title, line:this.lvl.name+(title === "Answer shown" ? ": answer shown" : ": not solved, "+s.miss+" misses")}), 700); }
       let m = p.w ? this.next() : (!s.off ? CHESS.mparse(p, s.line[s.ply]) : null);
       if(!m && !p.w){ try{ m = CHESS.defend(p, this.left(), {n:0, max:600000}); }catch(e){ m = CHESS.moves(p)[0]; } }
       if(!m){ this.busy = false; return; }
@@ -1384,7 +1406,7 @@ const GAME = {
     this.later(step, 200);
   },
   score(){ const s = this.st, l = this.lvl, sec = UL.cur ? UL.cur.sec : 0;
-    return Math.max(10, l.base + Math.max(0, l.parSec - sec) - 30*s.miss - 25*s.hints); },
+    return Math.max(10, l.base + (s.miss ? 0 : Math.max(0, l.parSec - sec)) - 40*s.miss - 25*s.hints); },
   win(sq){
     const s = this.st, l = this.lvl; this.busy = true;
     UL.setScore(this.score()); this.hud();
