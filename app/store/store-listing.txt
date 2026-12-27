@@ -1,0 +1,58 @@
+ALIVEN — PLAY STORE LISTING (copy each part into Play Console → Grow users → Store presence → Main store listing)
+
+APP NAME (max 30)
+Aliven: Ad-Free Brain Puzzles
+
+SHORT DESCRIPTION (max 80)
+11 calm brain puzzles. No ads, no tracking, works offline. Free to play.
+
+FULL DESCRIPTION (max 4000)
+Swap the endless scroll for a puzzle that wakes your brain up.
+
+Aliven is a bright little collection of classic thinking games, made to be calm, clean and kind. There are no ads — not in the free version, not ever. No tracking, no accounts, no timers that lock you out, no "lives" to buy. Everything works offline, on a train, on a plane, anywhere.
+
+11 GAMES IN ONE APP
+• Sudoku — four levels, lessons that teach the moves, notes and hints
+• Pipes — turn the pipes until water reaches every flower
+• Picture Grid — use the number clues to paint a hidden picture
+• Solitaire — the classic deal, with auto-complete
+• Colour Sort — pour the colours until each tube is one colour
+• Blocks — drop shapes and clear rows
+• Five Letters — find the hidden word in six tries
+• Mines — find the hidden mines with logic
+• Pairs — a memory game for all ages
+• Twos — merge the twins and build big numbers
+• Switches — turn all the lights off
+
+A NEW DAILY PUZZLE IN EVERY GAME
+Everyone gets the same Daily, so you can compare with family and friends on WhatsApp.
+
+WATCH YOURSELF IMPROVE
+Trends shows your records, your day streak and Brain Power — a fun measure of how your play is improving compared with your own past games.
+
+MADE FOR FAMILIES
+Big, clear buttons, gentle feedback, nothing to tap by accident and nothing to spend money on by surprise. Seven colour themes, including a dark night theme.
+
+FREE, WITH AN OPTIONAL PRO
+The free games are complete and generous. One single Pro purchase unlocks extra levels, unlimited undo and hints, and the extra themes in every game — for good, with every future update included. No subscription.
+
+YOUR PRIVACY
+Your name, scores and progress stay on your phone. Nothing is collected or sold.
+
+A new game is added regularly. Made in Bengaluru by Undercurrent Labs.
+
+CATEGORY
+App or game: Game     Category: Puzzle
+Tags (pick up to 5 that Play offers): Puzzle, Brain games, Sudoku, Logic, Casual
+
+CONTACT
+Email: (your support email — can be a new Gmail just for Aliven)
+Website: https://devaru1230.github.io/games/
+
+PRIVACY POLICY URL
+https://devaru1230.github.io/games/privacy/
+
+GRAPHICS (files sent with this)
+App icon 512×512: aliven-icon-512.png
+Feature graphic 1024×500: feature-graphic-1024x500.png
+Phone screenshots 1080×1920 (upload in this order): shot1-games, shot2-pipes, shot3-grid, shot4-sudoku, shot5-solitaire, shot6-sort
