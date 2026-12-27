@@ -1156,23 +1156,24 @@ const GAME = {
   name: "Ad Free Blocks",
   title: ["BLO","CKS"],
   icon: "🟨",
-  version: "2.1",
-  changelog: [["2.1","A brighter look: glossy jewel pieces on a deep board, sparkles when rows clear, combo calls, and sound (tap the speaker to mute)."],["2.0","A new way to play: the board fills the screen and each shape drops straight down where you tap. Full rows clear and everything above falls."],
+  version: "2.2",
+  changelog: [["2.2","Rotate is now free for everyone. Upcoming shapes no longer change to fit the space, and shapes get bigger as you go, so every game has a real ending. Master mode keeps Hold."],["2.1","A brighter look: glossy jewel pieces on a deep board, sparkles when rows clear, combo calls, and sound (tap the speaker to mute)."],["2.0","A new way to play: the board fills the screen and each shape drops straight down where you tap. Full rows clear and everything above falls."],
     ["1.0","First release: Classic, Quick, Big and Master boards, a Daily, line streaks."]],
   blurb: "Tap a column and the shape drops in. Fill a row to clear it.",
   timer: false,
   daily: "classic",
   levels: [
     {id:"classic", name:"Classic 8×8", note:"play until a shape won't fit",  n:8},
-    {id:"quick",   name:"Quick 6×6",   note:"30 shapes, highest score",     n:6, limit:30},
+    {id:"quick",   name:"Quick 6×6",   note:"up to 30 shapes, highest score",     n:6, limit:30},
     {id:"big",     name:"Big 10×10",   note:"more room to plan",     pro:1, n:10},
-    {id:"master",  name:"Master 8×8",  note:"rotate and hold shapes", pro:1, n:8, master:1}
+    {id:"master",  name:"Master 8×8",  note:"hold a shape aside for later", pro:1, n:8, master:1}
   ],
-  proPerks: ["Big 10×10 board","Master mode with rotate and hold","Three extra themes","Score chart and level breakdown"],
+  proPerks: ["Big 10×10 board","Master mode with Hold","Three extra themes","Score chart and level breakdown"],
   tutorial: [
     {icon:"👆", title:"Tap to drop", body:"Touch the board: a shadow shows where the shape will land. Slide left or right to choose the column, then let go and it drops straight down."},
     {icon:"➖", title:"Fill a row to clear it", body:"A full row clears and everything above falls down. Clearing two rows at once, or one after another, scores much more."},
-    {icon:"👀", title:"Plan ahead", body:"The next shapes wait under the board. The game ends when a shape no longer fits anywhere."}
+    {icon:"🔄", title:"Turn it to fit", body:"Tap Rotate to turn the shape a quarter turn before you drop it."},
+    {icon:"👀", title:"Plan ahead", body:"The next shapes wait under the board, and they never change. Shapes get bigger as you go. The game ends when the shape you have can't fit anywhere, even turned."}
   ],
   st: null, lvl: null, cells: [], board: null, tray: null, aim: null,
 
@@ -1184,11 +1185,11 @@ const GAME = {
   landing(b, n, sh, x){ if(x < 0 || x + this.width(sh) > n || !this.fits(b, n, sh, x, 0)) return -1; let y = 0; while(this.fits(b, n, sh, x, y+1)) y++; return y; },
   rotate(sh){ const c = sh.cells.map(([x,y])=>[-y, x]), mx = Math.min(...c.map(p=>p[0])), my = Math.min(...c.map(p=>p[1]));
     const k = c.map(p=>[p[0]-mx, p[1]-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).map(p=>p.join(",")).join(";"); return BK_BYKEY[k]; },
-  forms(sh, master){ if(!master) return [sh]; const out = [sh]; let c = sh; for(let i=0;i<3;i++){ c = this.rotate(c); if(!out.includes(c)) out.push(c); } return out; },
+  forms(sh){ const out = [sh]; let c = sh; for(let i=0;i<3;i++){ c = this.rotate(c); if(!out.includes(c)) out.push(c); } return out; },
   dropsAnywhere(b, n, sh){ for(let x=0;x+this.width(sh)<=n;x++) if(this.landing(b, n, sh, x) >= 0) return true; return false; },
   canPlay(st){
     const list = [st.queue[0]].concat(st.master && st.hold ? [st.hold] : []).map(k=>BK_BYKEY[k]);
-    return list.some(sh=>this.forms(sh, st.master).some(f=>this.dropsAnywhere(st.board, st.n, f)));
+    return list.some(sh=>this.forms(sh).some(f=>this.dropsAnywhere(st.board, st.n, f)));
   },
   /* drop the current shape into column x. Full rows clear and the rows above fall. */
   drop(st, x){
@@ -1207,14 +1208,12 @@ const GAME = {
     return {placed, y, rows, lines, points, empty: b.every(v=>!v), streak: st.streak};
   },
   bag(n){ return n <= 6 ? BK_SHAPES.filter(s=>!["sq3","line5","l5"].includes(s.name)) : BK_SHAPES; },
-  drawShape(n){ const bag = this.bag(n||8), tot = bag.reduce((a,s)=>a+s.w, 0); let r = UL.random()*tot; for(const s of bag){ r -= s.w; if(r <= 0) return s; } return bag[0]; },
-  /* keep three shapes waiting; the next one to play is never a dead shape while a shape that fits exists */
+  /* honest random shapes; as the game goes on, big shapes come more often, so every game reaches an end */
+  drawShape(n, placed){ const bag = this.bag(n||8), ramp = 1 + Math.min(3, (placed||0)/30), wt = s=>s.cells.length >= 4 ? s.w*ramp : s.w;
+    const tot = bag.reduce((a,s)=>a+wt(s), 0); let r = UL.random()*tot; for(const s of bag){ r -= wt(s); if(r <= 0) return s; } return bag[0]; },
+  /* keep three shapes waiting. Shapes are never swapped to fit the free space: what you see coming is what you get */
   refill(st){
-    while(st.queue.length < 3) st.queue.push(this.drawShape(st.n).key);
-    const cur = BK_BYKEY[st.queue[0]];
-    if(!this.forms(cur, st.master).some(f=>this.dropsAnywhere(st.board, st.n, f))){
-      for(let t=0;t<12;t++){ const c = this.drawShape(st.n); if(this.dropsAnywhere(st.board, st.n, c)){ st.queue[0] = c.key; break; } }
-    }
+    while(st.queue.length < 3) st.queue.push(this.drawShape(st.n, st.placed).key);
   },
 
   /* ---------- game ---------- */
@@ -1228,7 +1227,8 @@ const GAME = {
     this.cells = [];
     for(let i=0;i<st.n*st.n;i++){ const c = document.createElement("div"); c.className = "bk-cell"; b.appendChild(c); this.cells.push(c); }
     wrap.appendChild(b); stage.appendChild(wrap);
-    if(st.master){ UL.ctrl({icon:"fresh", label:"Rotate", onTap:()=>this.rotateCur()}); UL.ctrl({icon:"shuffle", label:"Hold", onTap:()=>this.hold()}); }
+    UL.ctrl({icon:"fresh", label:"Rotate", onTap:()=>this.rotateCur()});
+    if(st.master) UL.ctrl({icon:"shuffle", label:"Hold", onTap:()=>this.hold()});
     const tray = this.tray = document.createElement("div"); tray.className = "bk-queue"; document.getElementById("below").appendChild(tray);
     this.paintBoard(); this.paintQueue(); this.hud(); this.bind();
   },
@@ -1273,7 +1273,7 @@ const GAME = {
       const s = this.st, w = this.width(BK_BYKEY[s.queue[0]]);
       if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); this.aim = Math.max(0, Math.min(s.n - w, (this.aim == null ? Math.floor((s.n - w)/2) : this.aim) + (e.key==="ArrowLeft" ? -1 : 1))); this.paintAim(); }
       else if((e.key===" "||e.key==="ArrowDown"||e.key==="Enter") && this.aim != null){ e.preventDefault(); const c = this.aim; this.aim = null; this.play(c); }
-      else if((e.key==="r"||e.key==="ArrowUp") && s.master){ e.preventDefault(); this.rotateCur(); } });
+      else if((e.key==="r"||e.key==="ArrowUp")){ e.preventDefault(); this.rotateCur(); } });
   },
   rotateCur(){ if(UL.paused() || this.ending) return; const s = this.st; s.queue[0] = this.rotate(BK_BYKEY[s.queue[0]]).key; UL.buzz("tap"); this.paintQueue(); this.paintAim(); UL.pop(this.tray.querySelector(".now .bk-piece")); UL.save(); },
   hold(){ if(UL.paused() || this.ending) return; const s = this.st, k = s.queue[0];
@@ -1321,6 +1321,7 @@ const GAME = {
     const s = this.st; if(this.ending) return;
     if(s.limit && s.placed >= s.limit) return this.finish("30 shapes placed");
     if(!this.canPlay(s)) return this.finish("No room for the next shape");
+    if(!this.dropsAnywhere(s.board, s.n, BK_BYKEY[s.queue[0]]) && !s.toldTurn){ s.toldTurn = 1; UL.toast("This shape only fits turned. Tap Rotate."); }
   },
   finish(why){
     if(this.ending) return; this.ending = true;

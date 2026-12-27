@@ -1,0 +1,40 @@
+/* Ad Free Chess Mates. Our own palette: sea-glass and ocean squares, cream and deep-navy pieces with soft gloss,
+   a gold ring for the chosen piece, dots for its moves, amber for the last move, a red glow for check. */
+.cp-board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(8, var(--cs));grid-auto-rows:var(--cs);
+  padding:6px;border-radius:16px;touch-action:none;
+  --cp-lt:#E4F1F2; --cp-dk:#6FA3B4; --cp-rim:#2F5868; --cp-w:#FFF8EC; --cp-w-line:#3B2F25; --cp-b:#22324D; --cp-b-line:#E9F2FF;
+  --cp-sel:#FFC93C; --cp-last:rgba(255,196,64,.42); --cp-chk:#FF4D5E;
+  background:linear-gradient(160deg,#3F7487,var(--cp-rim));box-shadow:0 10px 24px rgba(10,30,40,.35), inset 0 2px 0 rgba(255,255,255,.2)}
+.cp-sq{position:relative;width:var(--cs);height:var(--cs);border:0;margin:0;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.cp-lt{background:var(--cp-lt)} .cp-dk{background:var(--cp-dk)}
+.cp-board .cp-sq:nth-child(1){border-top-left-radius:10px} .cp-board .cp-sq:nth-child(8){border-top-right-radius:10px}
+.cp-board .cp-sq:nth-child(57){border-bottom-left-radius:10px} .cp-board .cp-sq:nth-child(64){border-bottom-right-radius:10px}
+.cp-rank,.cp-file{position:absolute;font:700 calc(var(--cs)*.2)/1 'JetBrains Mono',monospace;pointer-events:none;opacity:.75}
+.cp-rank{left:3px;top:3px} .cp-file{right:3px;bottom:2px}
+.cp-lt .cp-rank,.cp-lt .cp-file{color:var(--cp-dk)} .cp-dk .cp-rank,.cp-dk .cp-file{color:var(--cp-lt)}
+.cp-pi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1}
+.cp-pc{width:94%;height:94%;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.35))}
+.cp-pc.cp-w g{fill:var(--cp-w);stroke:var(--cp-w-line);stroke-width:4;stroke-linejoin:round}
+.cp-pc.cp-b g{fill:var(--cp-b);stroke:var(--cp-b-line);stroke-width:3;stroke-linejoin:round}
+.cp-pc .cp-eye{fill:currentColor;stroke:none} .cp-pc.cp-w .cp-eye{fill:var(--cp-w-line)} .cp-pc.cp-b .cp-eye{fill:var(--cp-b-line)}
+.cp-pc .cp-cut{fill:none} .cp-pc.cp-w .cp-cut{stroke:var(--cp-w-line)} .cp-pc.cp-b .cp-cut{stroke:var(--cp-b-line)}
+.cp-last::before{content:"";position:absolute;inset:0;background:var(--cp-last)}
+.cp-sel::before{content:"";position:absolute;inset:0;background:rgba(255,201,60,.35);box-shadow:inset 0 0 0 3px var(--cp-sel)}
+.cp-dot{position:absolute;left:50%;top:50%;width:28%;height:28%;margin:-14% 0 0 -14%;border-radius:50%;background:rgba(20,50,60,.38);display:none;z-index:2;pointer-events:none}
+.cp-tgt .cp-dot{display:block}
+.cp-cap .cp-dot{width:86%;height:86%;margin:-43% 0 0 -43%;background:transparent;box-shadow:inset 0 0 0 4px rgba(20,50,60,.45)}
+.cp-chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle, rgba(255,77,94,.85) 0%, rgba(255,77,94,.35) 45%, transparent 72%);z-index:0}
+.cp-mate::after{content:"";position:absolute;inset:0;background:radial-gradient(circle, #FF4D5E 0%, rgba(255,77,94,.5) 55%, transparent 75%);animation:cp-matek .6s ease-out}
+@keyframes cp-matek{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes cp-ink{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.cp-pi.cp-in{animation:cp-ink .22s ease-out}
+@keyframes cp-hintk{0%,100%{box-shadow:inset 0 0 0 0 #FFC93C}40%{box-shadow:inset 0 0 0 5px #FFC93C, 0 0 18px #FFC93C}}
+.cp-sq.cp-hint{animation:cp-hintk 1s ease-out;z-index:3}
+.cp-pick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;padding:10px;border-radius:16px;z-index:10;
+  background:var(--cream);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.cp-pick[hidden]{display:none}
+.cp-pk{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--cp-lt);cursor:pointer;padding:4px}
+.cp-pk .cp-pc{width:100%;height:100%}
+.cp-pkx{font:700 20px 'Inter',sans-serif;color:var(--ink);background:var(--cellbg)}
+.cp-sq:focus-visible{outline:3px solid var(--cp-sel);outline-offset:-3px;z-index:4}
+@media (prefers-reduced-motion: reduce){ .cp-pi.cp-in,.cp-sq.cp-hint,.cp-mate::after{animation:none} }
