@@ -1119,16 +1119,16 @@ const GAME = {
   name: "Ad Free Block Jam",
   title: ["BLOCK","JAM"],
   icon: "🧊",
-  version: "1.0",
-  changelog: [["1.0","First release: 5×5, 6×6 and 7×7 boxes free, 8×8 in Pro, a Daily, free undo and 3 hints a game."]],
+  version: "1.1",
+  changelog: [["1.1","Harder boxes: every box now needs blocks moved out of the way first (two or three on the bigger boxes), and the bigger boxes hold more blocks."],["1.0","First release: 5×5, 6×6 and 7×7 boxes free, 8×8 in Pro, a Daily, free undo and 3 hints a game."]],
   blurb: "Drag every block out through its own colour gate.",
   timer: true,
   daily: "medium",
   levels: [
-    {id:"small",  name:"Small 5×5",  note:"a quick warm-up",    n:5, k:[5,6],   aside:[0,1], base:100, parSec:40},
-    {id:"medium", name:"Medium 6×6", note:"the everyday box",   n:6, k:[7,8],   aside:[1,1], base:160, parSec:75},
-    {id:"large",  name:"Large 7×7",  note:"a proper jam",       n:7, k:[9,10],  aside:[1,2], base:240, parSec:120},
-    {id:"huge",   name:"Huge 8×8",   note:"the rush-hour box",  pro:1, n:8, k:[11,12], aside:[1,2], base:320, parSec:180}
+    {id:"small",  name:"Small 5×5",  note:"a quick warm-up",    n:5, k:[5,6],   aside:[1,2], base:100, parSec:45},
+    {id:"medium", name:"Medium 6×6", note:"the everyday box",   n:6, k:[7,8],   aside:[2,3], base:170, parSec:90},
+    {id:"large",  name:"Large 7×7",  note:"a proper jam",       n:7, k:[10,11], aside:[2,3], base:260, parSec:150},
+    {id:"huge",   name:"Huge 8×8",   note:"the rush-hour box",  pro:1, n:8, k:[12,13], aside:[2,3], base:340, parSec:210}
   ],
   proPerks: ["Huge 8×8 boxes","Unlimited hints","Three extra themes","Score chart and level breakdown"],
   tutorial: [

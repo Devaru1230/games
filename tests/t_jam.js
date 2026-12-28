@@ -132,7 +132,7 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
       detail:document.getElementById('endDetail').textContent, score:UL.cur.score, sec:UL.cur.sec, best:GAME.st.best, moves:GAME.st.moves, recs:UL.kv("records",[]), share:UL.cur.shareTxt}));
     ok("playing the solution by finger clears the box in exactly par drags", n===par && w.over && w.moves===par, w.moves+"/"+par);
     ok("the win card shows; the line gives drags and par", w.veil && w.title==="Box cleared" && w.detail.includes(par+" drags (par "+par+")"), w.title+" / "+w.detail+" / veil "+w.veil);
-    ok("score at par = 160 + seconds under 75 + 10 per streak step", Math.abs(w.score-(160+Math.max(0,75-w.sec)+10*Math.max(0,w.best-1)))<=1, w.score+" at "+w.sec+"s, best streak "+w.best);
+    ok("score at par = 170 + seconds under 90 + 10 per streak step", Math.abs(w.score-(170+Math.max(0,90-w.sec)+10*Math.max(0,w.best-1)))<=1, w.score+" at "+w.sec+"s, best streak "+w.best);
     ok("the win is recorded", w.recs.length===1 && w.recs[0].w===1 && w.recs[0].sc===w.score);
     console.log("      share text: "+String(w.share).replace(/\n/g," / "));
     await p.click('#endClose').catch(()=>{}); await p.click('#tabTrends'); await p.waitForTimeout(200);
@@ -176,10 +176,11 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
         for(const [bi,to] of sol.path){ const R=GAME.reach(s,pos,bi); if(to){ if(!R.spots.some(q=>q[0]===to[0]&&q[1]===to[1])) bad.push(L.id+": illegal move"); pos[bi]=to; } else { if(!R.exits.length) bad.push(L.id+": illegal exit"); pos[bi]=null; } }
         if(pos.some(Boolean)) bad.push(L.id+": solution leaves blocks");
         if(sol.par < m.blocks.length) bad.push(L.id+": par below block count");
+        if(sol.aside<L.aside[0] || sol.aside>L.aside[1]) bad.push(L.id+": too easy or too hard");
         asides[sol.aside]++; parSum+=m.par; }
       out[L.id]="par avg "+(parSum/250).toFixed(1)+", moved aside "+asides.join("/")+", slowest "+ms.toFixed(0)+"ms"; }
     return {out, bad:[...new Set(bad)]}; });
-  ok("250 seeded boxes per level: no overlaps, one gate per colour, solvable, the solution is legal and clears it in par", logic.bad.length===0, logic.bad.join(", ")||JSON.stringify(logic.out));
+  ok("250 seeded boxes per level: every box needs blocks moved aside first (1-2 small, 2-3 bigger), no overlaps, one gate per colour, solvable, the solution is legal and clears it in par", logic.bad.length===0, logic.bad.join(", ")||JSON.stringify(logic.out));
 
   // ---- fits a small phone ----
   { const o = await open(PRO, {width:360,height:640});
