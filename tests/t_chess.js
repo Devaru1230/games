@@ -56,21 +56,33 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     const c = await center(p, bl); await p.mouse.click(c[0], c[1]); ok("tapping a Black piece does nothing", await p.evaluate(()=>GAME.sel===-1 && GAME.st.ply===0));
   }
 
-  // ---- a wrong move is played, Black escapes, the board steps back; three misses end the puzzle ----
+  // ---- a wrong move is allowed: Black fights back, the puzzle is lost when White's moves run out, then try again ----
   { await p.evaluate(()=>UL.start("m2",{seed:22}));
     const bad = await p.evaluate(()=>{ const q=GAME.pos(), key=GAME.st.line[0]; const m=CHESS.moves(q).find(m=>CHESS.mstr(m)!==key && q.b[m.t]==="."); return {m, start:GAME.st.cur}; });
     await tapMove(p, bad.m.f, bad.m.t); await p.waitForTimeout(150);
-    const mid = await p.evaluate(s0=>({moved:GAME.st.cur!==s0, busy:GAME.busy, miss:GAME.st.miss}), bad.start);
-    await p.waitForTimeout(700); const esc = await p.evaluate(m=>{ const l=GAME.st.last; return !!l && l[0]!==m.f && /[a-z]/.test(GAME.pos().b[l[1]]); }, bad.m);
+    const mid = await p.evaluate(s0=>({moved:GAME.st.cur!==s0, ply:GAME.st.ply, failed:!!GAME.st.failed, over:UL.cur.over}), bad.start);
+    ok("any legal move is played, even one that misses the mate", mid.moved && mid.ply===1 && mid.failed && !mid.over, JSON.stringify(mid));
     await waitIdle(p); await p.waitForTimeout(100);
-    const after = await p.evaluate(s0=>({same:GAME.st.cur===s0, ply:GAME.st.ply, miss:GAME.st.miss, played:GAME.st.played.length, over:UL.cur.over}), bad.start);
-    ok("a wrong move is really played, Black answers with its escape, then the board steps back", mid.moved && mid.busy && esc && after.same && after.ply===0 && after.played===0 && !after.over, JSON.stringify({mid,after}));
-    ok("the wrong move counts as one miss and taps are ignored while Black escapes", mid.miss===1 && after.miss===1);
-    for(let k=0;k<2;k++){ await tapMove(p, bad.m.f, bad.m.t); await p.waitForTimeout(150); await waitIdle(p); }
-    await p.waitForTimeout(6000);
-    const end = await p.evaluate(()=>({over:UL.cur.over, title:document.getElementById('endTitle').textContent, mated:CHESS.mated(GAME.pos()), recs:UL.kv("records",[]), miss:GAME.st.miss}));
-    ok("three misses end the puzzle as not solved, the answer is played out, and it's recorded as a loss", end.over && end.title==="Three misses" && end.mated && end.miss===3 && end.recs.length && end.recs[end.recs.length-1].w===0, JSON.stringify(end).slice(0,160));
-    await p.click('#endClose').catch(()=>{});
+    const esc = await p.evaluate(()=>{ const q=GAME.pos(); let still=false; try{ still=!!CHESS.mateIn(q,1,{n:0,max:1e6}); }catch(e){} return {ply:GAME.st.ply, white:q.w, still}; });
+    ok("Black answers with a move that escapes the mate (searched, not random)", esc.ply===2 && esc.white && !esc.still, JSON.stringify(esc));
+    const last = await p.evaluate(()=>{ const q=GAME.pos(); return CHESS.moves(q)[0]; }); await tapMove(p, last.f, last.t); await p.waitForTimeout(1300);
+    const end = await p.evaluate(()=>({over:UL.cur.over, title:document.getElementById('endTitle').textContent, again:!!document.getElementById('cpAgain'), recs:UL.kv("records",[])}));
+    ok("when White's moves run out it's 'Black got away', recorded as a loss, with Try this puzzle again", end.over && end.title==="Black got away" && end.again && end.recs.length && end.recs[end.recs.length-1].w===0, end.title);
+    await p.click('#cpAgain'); await p.waitForTimeout(200);
+    const re = await p.evaluate(s0=>({same:GAME.st.cur===s0, ply:GAME.st.ply, over:UL.cur.over, failed:!!GAME.st.failed, card:document.getElementById('endVeil').classList.contains('show')}), bad.start);
+    ok("Try this puzzle again starts the very same puzzle fresh", re.same && re.ply===0 && !re.over && !re.failed && !re.card, JSON.stringify(re));
+  }
+  // ---- the engine defends well: from 40 slipped puzzles Black is never mated inside the move limit by a strong attacker ----
+  { const r = await p.evaluate(()=>{ let lost=0, tried=0;
+      for(let k=0;k<40;k++){ const L=["m2","m3"][k%2], B=GAME.bank(L==="m2"?2:3), pz=B[(k*37)%B.length], q=CHESS.unpack(pz.p), n=L==="m2"?2:3;
+        const ms=CHESS.moves(q).filter(m=>CHESS.mstr(m)!==pz.line[0]); if(!ms.length) continue; const bad=CHESS.orderAB(q,ms)[0]; CHESS.make(q,bad); tried++;
+        let left=n-1, mated=false;
+        while(left>0 && !mated){ const r=CHESS.reply(q,left); if(!r) break; CHESS.make(q,r); let m=null; try{ m=CHESS.mateIn(q,left,{n:0,max:2e6}); }catch(e){} if(!m) break;
+          // a forced mate still exists after Black's reply: only possible if Black had no escape at all
+          CHESS.make(q,m); left--; if(CHESS.mated(q)) mated=true; }
+        if(mated) lost++; }
+      return {tried, lost}; });
+    ok("after a slip, Black's search finds the escape every time a real one exists", r.tried>=30 && r.lost===0, JSON.stringify(r));
   }
 
   // ---- the right move: Black answers ----
@@ -142,11 +154,10 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     ok("the shown answer is recorded as a loss", l.recs.length===n0+1 && l.recs[l.recs.length-1].w===0);
     await p.click('#endClose').catch(()=>{});
   }
-  // misses and hints cost points; a miss also loses the time bonus
-  { const s1 = await p.evaluate(async()=>{ UL.start("m1",{seed:29}); UL.cur.sec=3; const q=GAME.pos(); GAME.play(CHESS.moves(q).find(m=>CHESS.mstr(m)!==GAME.st.line[0]));
-      await new Promise(r=>{ const t=setInterval(()=>{ if(!GAME.busy){ clearInterval(t); r(); } },50); }); GAME.play(GAME.next()); await new Promise(r=>setTimeout(r,1000));
-      return {miss:GAME.st.miss, score:UL.cur.score, over:UL.cur.over}; });
-    ok("a quick solve after one miss gets no time bonus: 60 − 40 = 20", s1.over && s1.miss===1 && s1.score===20, JSON.stringify(s1));
+  // hints cost points
+  { const s1 = await p.evaluate(async()=>{ UL.start("m1",{seed:29}); UL.cur.sec=3; GAME.hint(); GAME.hint(); await new Promise(r=>setTimeout(r,1300));
+      return {hints:GAME.st.hints, score:UL.cur.score, over:UL.cur.over}; });
+    ok("each hint costs 25 points: a quick mate in 1 with 2 hints = 60 + 27 − 50 = 37", s1.over && s1.hints===2 && s1.score===37, JSON.stringify(s1));
     await p.waitForTimeout(800); await p.click('#endClose').catch(()=>{});
   }
   // ---- Pro ----

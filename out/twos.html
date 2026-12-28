@@ -951,7 +951,7 @@ $("restartBtn").addEventListener("click", ()=>UL.restart());
   if(UL.isNative()) href = "../index.html";
   else if(/\.github\.io$/.test(location.hostname) && /^\/games\/[^/]+\/(index\.html)?$/.test(location.pathname)) href = "../";
   const h = $("homeBtn"); if(!href || !h) return;
-  h.href = href + location.search; h.style.display = ""; document.body.classList.add("has-home");
+  h.href = href + location.search; h.style.display = ""; document.body.classList.add("has-home"); fitTitle();
   h.addEventListener("click", ()=>{ try{ UL.save(); }catch(e){} });
 })();
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pauseGame(); });
@@ -1134,10 +1134,14 @@ $("verReset").addEventListener("click", ()=>{
 
 /* ---------- boot ---------- */
 function afterName(){ if(!UL.kv("tut", false)) showTutorial(()=>showLevelPicker()); else showLevelPicker(); }
+/* the game's name always shows in full: shrink the masthead title until it fits beside the buttons */
+function fitTitle(){ const h = $("ulTitle"); if(!h) return; h.style.fontSize = ""; let fs = parseFloat(getComputedStyle(h).fontSize) || 18;
+  while(h.scrollWidth > h.clientWidth + 0.5 && fs > 8){ fs -= 0.5; h.style.fontSize = fs + "px"; } }
 UL.boot = () => {
   addPlayDays(UL.kv("records", []).map(r=>dayOf(r.t)));   // games finished before streaks existed count too
   document.title = GAME.name+" — Undercurrent Labs";
   const t = GAME.title || [GAME.name, ""]; $("ulTitle").innerHTML = t[0]+"<span>"+(t[1]||"")+"</span>";
+  fitTitle(); window.addEventListener("resize", fitTitle); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
   $("verChip").textContent = "v"+GAME.version;
   $("footNote").textContent = "v"+GAME.version+" · No ads, ever. No tracking. Your stats stay on this device.";
   applyPro(); applyTheme(store.get("ul_theme", null) || store.get("sdk_theme2", "clear"));
