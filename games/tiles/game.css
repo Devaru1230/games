@@ -1,0 +1,77 @@
+/* ===================== AD FREE WORD TILES ===================== */
+/* Our own palette: a plum board, cream squares, mint and teal letter bonuses, lilac and violet word bonuses, honey tiles. */
+:root{
+  --wt-frame1:#3A2B57; --wt-frame2:#22183A; --wt-sq:#F4ECDF; --wt-sq2:#EADFCD;
+  --wt-l2:#C4EED6; --wt-l2t:#1F6B45; --wt-l3:#3CB89E; --wt-l3t:#FFFFFF;
+  --wt-w2:#DCCBF7; --wt-w2t:#5B3A9A; --wt-w3:#8A58D6; --wt-w3t:#FFFFFF;
+  --wt-t1:#FFEBB0; --wt-t2:#F4BC4C; --wt-ink:#3A2610; --wt-wild:#7A45C9;
+}
+/* make room under the board for the rack */
+.stage-wrap:has(.wt-wrap){width:min(100%, max(240px, calc(100dvh - 335px)));width:min(100%, max(240px, calc(100svh - 335px)))}
+.wt-wrap{position:absolute;inset:0;border-radius:calc(var(--radius) + 4px);background:linear-gradient(160deg,var(--wt-frame1),var(--wt-frame2));padding:2.2%;box-shadow:0 6px 18px rgba(20,10,40,.28), inset 0 1px 0 rgba(255,255,255,.12)}
+.wt-board{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:2px}
+.wt-sq{position:relative;background:var(--wt-sq);border-radius:3px;display:flex;align-items:center;justify-content:center;container-type:size;box-shadow:inset 0 -1px 0 rgba(0,0,0,.06)}
+.wt-sq:nth-child(2n){background:var(--wt-sq2)}
+.wt-lb{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:34cqw;letter-spacing:-.04em;pointer-events:none}
+.wt-l2{background:var(--wt-l2)!important}.wt-l2 .wt-lb{color:var(--wt-l2t)}
+.wt-l3{background:var(--wt-l3)!important}.wt-l3 .wt-lb{color:var(--wt-l3t)}
+.wt-w2{background:var(--wt-w2)!important;border-radius:50%}.wt-w2 .wt-lb{color:var(--wt-w2t)}
+.wt-w3{background:var(--wt-w3)!important;border-radius:50%}.wt-w3 .wt-lb{color:var(--wt-w3t)}
+.wt-st{background:var(--wt-w2)!important;border-radius:50%}.wt-st .wt-lb{color:var(--wt-w2t);font-size:62cqw;font-family:inherit}
+.wt-sq.wt-bad .wt-tile{background:linear-gradient(170deg,#FFD9D4,#F49184);box-shadow:0 0 0 2px #D9455F}
+
+/* tiles */
+.wt-tile{position:absolute;inset:0;border-radius:4px;background:linear-gradient(170deg,var(--wt-t1),var(--wt-t2));color:var(--wt-ink);
+  display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 0 rgba(120,70,0,.25), 0 1px 2px rgba(0,0,0,.25);touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
+.wt-tile b{font-family:'Fraunces',serif;font-weight:700;font-size:64cqh;line-height:1}
+.wt-tile i{position:absolute;right:7%;bottom:3%;font-family:'Inter',sans-serif;font-style:normal;font-weight:700;font-size:28cqh;opacity:.8}
+.wt-tile.wt-wild b{color:var(--wt-wild)}
+.wt-tile.wt-new{background:linear-gradient(170deg,#FFF6D8,#FFD36E);box-shadow:0 0 0 2px #FFF, 0 0 8px 2px rgba(255,211,110,.9)}
+.wt-tile.wt-last{box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 0 0 2px rgba(138,88,214,.85)}
+.wt-tile.wt-in{animation:wtIn .22s ease-out}
+@keyframes wtIn{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* the rack under the board */
+.wt-bar{display:flex;gap:6px;align-items:center;margin:6px 0 4px}
+.wt-rack{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wt-slot{position:relative;aspect-ratio:1;max-height:46px;border-radius:6px;background:rgba(58,43,87,.12);border:1px dashed var(--line)}
+.wt-rack .wt-tile{border-radius:6px}
+.wt-rk{cursor:grab}
+.wt-rk.wt-sel{transform:translateY(-5px);box-shadow:0 0 0 2px var(--gold), 0 5px 10px rgba(0,0,0,.25)}
+.wt-back{background:linear-gradient(160deg,var(--wt-frame1),var(--wt-frame2))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.wt-back::after{content:"";width:40%;height:40%;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+.wt-play{flex:0 0 auto;min-width:72px;height:46px;border-radius:var(--radius);border:none;background:var(--ink);color:var(--cream);font-family:'Fraunces',serif;font-weight:700;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.wt-play small{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#FFD36E}
+.wt-play.wt-ok{background:linear-gradient(170deg,#7C4FD0,#4E2C93)}
+.wt-play:disabled{opacity:.35;cursor:default}
+.wt-ghost{position:fixed;z-index:80;pointer-events:none;transform:scale(1.15);opacity:.95;inset:auto}
+
+/* overlays on the board */
+.wt-veil{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:6%;background:rgba(34,24,58,.72);border-radius:calc(var(--radius) + 4px)}
+.wt-veil.show{display:flex}
+.wt-card{background:var(--cream);color:var(--ink);border-radius:calc(var(--radius) + 4px);padding:12px 14px;max-width:100%;max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.wt-big{font-family:'Fraunces',serif;font-weight:700;font-size:19px;margin:0}
+.wt-card .btn{padding:9px 16px;min-height:40px}
+.wt-card>*{flex-shrink:0}
+.wt-names.wt-many{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wt-names.wt-many .wt-lbl{display:none}
+/* every score is already in the status line */
+#viewPlay:has(.wt-bar) #ulStatB{display:none}
+.wt-sm{font-size:13px;color:var(--muted);margin:0}
+.wt-names{display:flex;flex-direction:column;gap:5px}
+.wt-name{display:flex;align-items:center;gap:8px;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);text-align:left}
+.wt-name input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:var(--radius);padding:0 10px;font-family:'Inter',sans-serif;font-size:16px;background:var(--cellbg);color:var(--ink)}
+.wt-count,.wt-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.wt-count{gap:0!important;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;align-self:center}
+.wt-count button{border:none;background:var(--cellbg);color:var(--ink);font:600 13px 'Inter',sans-serif;padding:9px 14px;min-height:40px;cursor:pointer}
+.wt-count button.on{background:var(--ink);color:var(--cream)}
+.wt-abc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wt-abc button{height:40px;border:1px solid var(--line);border-radius:6px;background:linear-gradient(170deg,var(--wt-t1),var(--wt-t2));color:var(--wt-wild);font-family:'Fraunces',serif;font-weight:700;font-size:18px;cursor:pointer}
+.wt-swaprack{min-width:260px}
+.wt-swaprack .wt-tile{position:relative;inset:auto;aspect-ratio:1;cursor:pointer}
+.wt-swaprack .wt-tile.wt-sel{transform:translateY(-4px);box-shadow:0 0 0 3px #D9455F}
+.btn:disabled{opacity:.4}
+/* the rack sits right under the board, the buttons under the rack */
+#viewPlay:has(.wt-bar) #below{order:1}
+#viewPlay:has(.wt-bar) #controls{order:2}
+#viewPlay:has(.wt-bar) .wt-bar{margin:-4px 0 -2px}
