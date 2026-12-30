@@ -1206,6 +1206,51 @@ const CHESS = {
     for(const r of this.moves(pos)){ const u = this.make(pos, r); const d = this.dist(pos, n, budget) || 99; this.unmake(pos, u); if(d > bd){ bd = d; best = r; } }
     return best;
   },
+  /* ----- a small searching engine (alpha-beta with captures searched to the end) for when the forced mate is gone ----- */
+  VAL:{p:100, n:320, b:330, r:500, q:900, k:0},
+  /* score for the side to move: material, centralised pieces, advanced pawns, a safe king */
+  evalPos(pos){ let s = 0;
+    for(let i = 0; i < 64; i++){ const p = pos.b[i]; if(p === ".") continue; const l = p.toLowerCase(), r = i >> 3, f = i & 7, w = this.white(p);
+      const centre = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - f));
+      let x = this.VAL[l] + (l === "p" ? (w ? 6 - r : r - 1)*10 : l === "k" ? -centre*2 : centre*4);
+      s += w ? x : -x; }
+    if(this.inCheck(pos, pos.w)) s += pos.w ? -25 : 25;
+    return pos.w ? s : -s; },
+  orderAB(pos, ms){ return ms.map(m=>{ const c = pos.b[m.t]; return [(c !== "." ? 10*this.VAL[c.toLowerCase()] - this.VAL[pos.b[m.f].toLowerCase()]/10 : 0) + (m.pr ? 800 : 0), m]; }).sort((a, b)=>b[0] - a[0]).map(x=>x[1]); },
+  quiesce(pos, alpha, beta, qd, budget){
+    if(budget && ++budget.n > budget.max) throw "budget";
+    const stand = this.evalPos(pos); if(stand >= beta) return stand; if(stand > alpha) alpha = stand; if(qd > 5) return alpha;
+    for(const m of this.orderAB(pos, this.moves(pos))){ if(pos.b[m.t] === "." && !m.ep && !m.pr) continue;
+      const u = this.make(pos, m); const v = -this.quiesce(pos, -beta, -alpha, qd + 1, budget); this.unmake(pos, u);
+      if(v >= beta) return v; if(v > alpha) alpha = v; }
+    return alpha; },
+  search(pos, depth, alpha, beta, ply, budget){
+    if(budget && ++budget.n > budget.max) throw "budget";
+    const ms = this.moves(pos);
+    if(!ms.length) return this.inCheck(pos, pos.w) ? -100000 + ply : 0;
+    if(depth <= 0) return this.quiesce(pos, alpha, beta, 0, budget);
+    for(const m of this.orderAB(pos, ms)){ const u = this.make(pos, m); const v = -this.search(pos, depth - 1, -beta, -alpha, ply + 1, budget); this.unmake(pos, u);
+      if(v >= beta) return v; if(v > alpha) alpha = v; }
+    return alpha; },
+  /* the best of `pool` for the side to move: deeper and deeper until the work budget runs out */
+  bestOf(pos, pool, maxDepth, nodes){
+    let best = pool[0], order = this.orderAB(pos, pool);
+    for(let d = 1; d <= (maxDepth || 4); d++){
+      const budget = {n:0, max:nodes || 150000}; let bd = null, bv = -1e9, scores = [];
+      try{ for(const m of order){ const u = this.make(pos, m); const v = -this.search(pos, d - 1, -1e9, -bv, 1, budget); this.unmake(pos, u); scores.push([v, m]); if(v > bv){ bv = v; bd = m; } } }
+      catch(e){ break; }
+      best = bd || best; order = scores.sort((a, b)=>b[0] - a[0]).map(x=>x[1]); }
+    return best; },
+  /* the defender's reply once the attacker has slipped: first any move that escapes the mate within `left`
+     attacker moves; among those, the strongest by search. If every move still loses, hold out the longest. */
+  reply(pos, left){
+    const ms = this.moves(pos); if(!ms.length) return null;
+    const esc = [];
+    for(const r of ms){ const u = this.make(pos, r); let mated = false;
+      try{ mated = left > 0 && !!this.mateIn(pos, left, {n:0, max:80000}); }catch(e){ mated = false; }
+      this.unmake(pos, u); if(!mated) esc.push(r); }
+    if(!esc.length){ try{ return this.defend(pos, left, {n:0, max:400000}) || ms[0]; }catch(e){ return ms[0]; } }
+    return this.bestOf(pos, esc, 4, 120000); },
   same(a, b){ return a && b && a.f === b.f && a.t === b.t && (a.pr || "").toUpperCase() === (b.pr || "").toUpperCase(); },
   /* compact text for a position: 64 board chars + side */
   pack(pos){ return pos.b.join("") + (pos.w ? "w" : "b"); },
@@ -2315,8 +2360,8 @@ const GAME = {
   name: "Ad Free Chess Mates",
   title: ["CHESS","MATES"],
   icon: "♟️",
-  version: "1.1",
-  changelog: [["1.1","A wrong move is now played out: Black shows its escape, then the board steps back. Three misses and the answer is shown, and any miss loses the time bonus."],["1.0","First release: mate in 1, 2 and 3 free, mate in 4 in Pro, a Daily, hints and Show answer."]],
+  version: "1.2",
+  changelog: [["1.2","Any legal move is played. If it misses the mate, Black defends with a real search and the puzzle is lost when your moves run out, then Try this puzzle again."],["1.1","A wrong move is now played out: Black shows its escape, then the board steps back. Three misses and the answer is shown, and any miss loses the time bonus."],["1.0","First release: mate in 1, 2 and 3 free, mate in 4 in Pro, a Daily, hints and Show answer."]],
   blurb: "White to move. Find the forced checkmate.",
   timer: true,
   daily: "m2",
@@ -2329,7 +2374,7 @@ const GAME = {
   proPerks: ["Mate in 4 puzzles","Unlimited hints","Three extra themes","Score chart and level breakdown"],
   tutorial: [
     {icon:"♔", title:"White to move", body:"You play White, from the bottom of the board. Find the moves that force checkmate in the number of moves shown. The computer plays Black and defends as well as it can."},
-    {icon:"👆", title:"Tap, then tap", body:"Tap a piece to see where it can go, then tap a square. You can also drag it. A move that doesn't force mate is played, Black shows its escape, and the board steps back. Three misses and the answer is shown."},
+    {icon:"👆", title:"Tap, then tap", body:"Tap a piece to see where it can go, then tap a square. You can also drag it. Any legal move is allowed. If it doesn't force mate, Black fights back for real, and you can try the same puzzle again."},
     {icon:"💡", title:"Stuck?", body:"A hint lights up the piece to move; a second hint shows where it goes. Show answer plays the whole solution, but the puzzle won't count as solved."}
   ],
   FREE_HINTS: 3,
@@ -2357,6 +2402,7 @@ const GAME = {
   /* ---------- game ---------- */
   start({level, restore}){
     this.lvl = level; this.sel = -1; this.busy = false; this.drag = null; this.timers.forEach(clearTimeout); this.timers = [];
+    const again = document.getElementById("cpAgain"); if(again) again.remove();
     let st = restore ? JSON.parse(JSON.stringify(restore)) : null;
     if(!st){ const bank = this.bank(level.n), i = UL.rnd(bank.length), pz = bank[i];
       st = {n:level.n, idx:i, start:pz.p, line:pz.line.slice(), cur:pz.p, ply:0, off:false, last:null, played:[], miss:0, hints:0, hintStep:0, shown:false}; }
@@ -2379,7 +2425,7 @@ const GAME = {
     this.ansBtn = UL.ctrl({icon:"flag", label:"Show answer", onTap:()=>this.answer()});
     this.paint(); this.hud();
   },
-  serialize(){ const s = this.st; return {n:s.n, idx:s.idx, start:s.start, line:s.line.slice(), cur:s.cur, ply:s.ply, off:s.off, last:s.last, played:s.played.slice(), miss:s.miss, hints:s.hints, hintStep:s.hintStep, shown:s.shown}; },
+  serialize(){ const s = this.st; return {failed:!!s.failed, n:s.n, idx:s.idx, start:s.start, line:s.line.slice(), cur:s.cur, ply:s.ply, off:s.off, last:s.last, played:s.played.slice(), miss:s.miss, hints:s.hints, hintStep:s.hintStep, shown:s.shown}; },
   paint(){
     const pos = this.pos(), s = this.st, chk = CHESS.inCheck(pos, pos.w) ? CHESS.king(pos.b, pos.w) : -1;
     const targets = this.sel >= 0 ? CHESS.moves(pos).filter(m=>m.f === this.sel).map(m=>m.t) : [];
@@ -2394,7 +2440,7 @@ const GAME = {
   },
   hud(){
     const s = this.st, cap = UL.isPro() ? Infinity : this.FREE_HINTS, hl = cap - s.hints, k = this.left();
-    UL.setStat(s.shown ? "Answer shown" : "Mate in <b>"+k+"</b>"+(s.n > 1 ? " · move "+((s.ply >> 1) + 1)+"/"+s.n : "")+(s.miss ? " · misses <b>"+s.miss+"</b>/"+this.MAX_MISS : ""));
+    UL.setStat(s.shown ? "Answer shown" : "Mate in <b>"+k+"</b>"+(s.n > 1 ? " · move "+((s.ply >> 1) + 1)+"/"+s.n : "")+(s.failed ? " · <b>Black can escape</b>" : ""));
     this.hintBtn.setLabel(UL.isPro() ? "Hint ∞" : "Hint "+Math.max(0, hl)); this.hintBtn.classList.toggle("dim", !UL.isPro() && hl <= 0);
   },
 
@@ -2443,48 +2489,28 @@ const GAME = {
   play(m, fromHint){
     const s = this.st, from = m.f, pos = this.pos();
     this.sel = -1;
-    if(!this.good(m)) return this.wrong(m);
+    if(!this.good(m) && !s.failed){ s.failed = true; s.miss++; UL.buzz("err");
+      UL.toast(this.left() === 1 ? "That isn't checkmate. Watch how Black gets out." : "That lets Black off the hook. Play on and see how Black escapes."); }
     const onLine = !s.off && s.line[s.ply] === CHESS.mstr(m);
     const first = s.ply === 0, quiet = !CHESS.inCheck((()=>{ const q = this.pos(); CHESS.make(q, m); return q; })(), false) && pos.b[m.t] === ".";
     if(!onLine) s.off = true;
     CHESS.make(pos, m); s.cur = CHESS.pack(pos); s.last = [m.f, m.t]; s.played.push(CHESS.mstr(m)); s.ply++; s.hintStep = 0;
     this.paint(); this.pop(m.t); UL.sfx(pos.b[m.t] && CHESS.inCheck(pos, false) ? "pop" : "place");
     if(CHESS.mated(pos)) return this.win(m.t);
-    UL.buzz("act");
+    if(s.ply >= 2*s.n - 1) return this.lose();                // White's moves are used up and Black is still free
+    if(!s.failed) UL.buzz("act");
     // a strong, quiet first move in a longer puzzle earns a word (never for hinted moves)
-    if(first && !fromHint && !s.miss && !s.hints && s.n >= 3 && quiet) UL.praise(this.cells[m.t], 2);
-    else if(first && !fromHint && !s.miss && s.n >= 2) UL.praise(this.cells[m.t], 1);
+    if(first && !fromHint && !s.failed && !s.hints && s.n >= 3 && quiet) UL.praise(this.cells[m.t], 2);
+    else if(first && !fromHint && !s.failed && s.n >= 2) UL.praise(this.cells[m.t], 1);
     this.hud(); UL.save();
     // Black answers
     this.busy = true;
     this.later(()=>{ const p = this.pos(); let r = null;
       if(!s.off) r = CHESS.mparse(p, s.line[s.ply]);
+      if(!r && s.failed) r = CHESS.reply(p, this.left());
       if(!r){ try{ r = CHESS.defend(p, this.left(), {n:0, max:600000}); }catch(e){ r = CHESS.moves(p)[0]; } }
       CHESS.make(p, r); s.cur = CHESS.pack(p); s.last = [r.f, r.t]; s.played.push(CHESS.mstr(r)); s.ply++;
       this.busy = false; this.paint(); this.pop(r.t); UL.sfx("tap"); this.hud(); UL.save(); }, 420);
-  },
-  /* a legal move that doesn't force mate: it is played, Black shows the escape, then both moves step back.
-     It counts as a miss; after MAX_MISS misses the puzzle ends as not solved and the answer is shown. */
-  MAX_MISS: 3,
-  wrong(m){
-    const s = this.st, back = {cur:s.cur, ply:s.ply, last:s.last, played:s.played.slice()}, p = this.pos(), k = this.left();
-    s.miss++; this.busy = true; UL.buzz("err"); UL.save();          // saved before the move: a reload lands on the position before it
-    CHESS.make(p, m); s.cur = CHESS.pack(p); s.last = [m.f, m.t]; this.paint(); this.pop(m.t); UL.sfx("place");
-    const blackMoves = CHESS.moves(p);
-    let why;
-    if(!blackMoves.length) why = "Stalemate: Black can't move but isn't in check. That's a draw.";
-    else why = k === 1 ? "Not checkmate: Black gets out." : "Black slips out of the net.";
-    this.later(()=>{
-      if(blackMoves.length){ let r; try{ r = CHESS.defend(p, Math.max(1, k - 1), {n:0, max:300000}); }catch(e){ r = null; }
-        if(!r) r = blackMoves.find(x=>{ const u = CHESS.make(p, x); const esc = k === 1 || !CHESS.mateIn(p, 1, {n:0, max:20000}); CHESS.unmake(p, u); return esc; }) || blackMoves[0];
-        CHESS.make(p, r); s.cur = CHESS.pack(p); s.last = [r.f, r.t]; this.paint(); this.pop(r.t); UL.sfx("tap"); }
-      UL.toast(why + (s.miss < this.MAX_MISS ? " Try again ("+(this.MAX_MISS - s.miss)+" left)." : ""));
-      UL.shake(this.board);
-      this.later(()=>{
-        Object.assign(s, back); this.paint(); this.hud(); UL.save();
-        if(s.miss >= this.MAX_MISS){ this.reveal("Three misses"); return; }
-        this.busy = false; }, 1300);
-    }, 450);
   },
   pop(sq){ const el = this.cells[sq].querySelector(".cp-pi"); el.classList.remove("cp-in"); void el.offsetWidth; el.classList.add("cp-in"); },
   /* next White move: the stored line when on it, otherwise a fresh search */
@@ -2508,9 +2534,12 @@ const GAME = {
     this.reveal("Answer shown");
   },
   reveal(title){
-    const s = this.st; s.shown = true; s.endTitle = title; this.busy = true; this.sel = -1; this.hud(); UL.save();
+    const s = this.st; s.shown = true; s.endTitle = title; this.busy = true; this.sel = -1;
+    // after a slip, the answer starts again from the puzzle's first position
+    if(s.failed || s.off){ s.cur = s.start; s.ply = 0; s.off = false; s.played = []; s.last = null; this.paint(); }
+    this.hud(); UL.save();
     const step = ()=>{ const p = this.pos();
-      if(CHESS.mated(p)){ this.busy = false; UL.save(); return this.later(()=>UL.end({won:false, title, line:this.lvl.name+(title === "Answer shown" ? ": answer shown" : ": not solved, "+s.miss+" misses")}), 700); }
+      if(CHESS.mated(p)){ this.busy = false; UL.save(); return this.later(()=>{ UL.end({won:false, title, line:this.lvl.name+": answer shown"}); this.againBtn(); }, 700); }
       let m = p.w ? this.next() : (!s.off ? CHESS.mparse(p, s.line[s.ply]) : null);
       if(!m && !p.w){ try{ m = CHESS.defend(p, this.left(), {n:0, max:600000}); }catch(e){ m = CHESS.moves(p)[0]; } }
       if(!m){ this.busy = false; return; }
@@ -2519,8 +2548,19 @@ const GAME = {
       this.later(step, 650); };
     this.later(step, 200);
   },
+  /* White's moves ran out: the puzzle is lost. The player can try the same puzzle again straight away. */
+  lose(){
+    const s = this.st; this.busy = true; UL.setScore(0); this.hud(); UL.save(); UL.buzz("err");
+    this.later(()=>{ this.busy = false; UL.end({won:false, title:"Black got away", line:this.lvl.name+": not solved this time"}); this.againBtn(); }, 900);
+  },
+  againBtn(){
+    const old = document.getElementById("cpAgain"); if(old) old.remove();
+    const b = document.createElement("button"); b.className = "btn"; b.id = "cpAgain"; b.textContent = "Try this puzzle again";
+    b.addEventListener("click", ()=>{ document.getElementById("endVeil").classList.remove("show"); b.remove(); UL.restart(); });
+    const share = document.getElementById("waShare"); share.parentNode.insertBefore(b, share);
+  },
   score(){ const s = this.st, l = this.lvl, sec = UL.cur ? UL.cur.sec : 0;
-    return Math.max(10, l.base + (s.miss ? 0 : Math.max(0, l.parSec - sec)) - 40*s.miss - 25*s.hints); },
+    return Math.max(10, l.base + Math.max(0, l.parSec - sec) - 25*s.hints); },
   win(sq){
     const s = this.st, l = this.lvl; this.busy = true;
     UL.setScore(this.score()); this.hud();
