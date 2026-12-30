@@ -4,14 +4,14 @@ APP NAME (max 30)
 Aliven: Ad-Free Brain Puzzles
 
 SHORT DESCRIPTION (max 80)
-11 calm brain puzzles. No ads, no tracking, works offline. Free to play.
+14 brain puzzles, chess and word games. No ads, no tracking, works offline.
 
 FULL DESCRIPTION (max 4000)
 Swap the endless scroll for a puzzle that wakes your brain up.
 
 Aliven is a bright little collection of classic thinking games, made to be calm, clean and kind. There are no ads — not in the free version, not ever. No tracking, no accounts, no timers that lock you out, no "lives" to buy. Everything works offline, on a train, on a plane, anywhere.
 
-11 GAMES IN ONE APP
+14 GAMES IN ONE APP
 • Sudoku — four levels, lessons that teach the moves, notes and hints
 • Pipes — turn the pipes until water reaches every flower
 • Picture Grid — use the number clues to paint a hidden picture
@@ -23,6 +23,9 @@ Aliven is a bright little collection of classic thinking games, made to be calm,
 • Pairs — a memory game for all ages
 • Twos — merge the twins and build big numbers
 • Switches — turn all the lights off
+• Block Jam — drag the blocks out through their own colour gates
+• Chess Mates — find the checkmate in 1, 2, 3 or 4 moves
+• Word Tiles — build crossing words alone, against the computer, or with family on one phone
 
 A NEW DAILY PUZZLE IN EVERY GAME
 Everyone gets the same Daily, so you can compare with family and friends on WhatsApp.
