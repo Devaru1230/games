@@ -75,3 +75,4 @@
 #viewPlay:has(.wt-bar) #below{order:1}
 #viewPlay:has(.wt-bar) #controls{order:2}
 #viewPlay:has(.wt-bar) .wt-bar{margin:-4px 0 -2px}
+@media (min-width:700px) and (min-height:900px){ .wt-slot{max-height:76px} .wt-play{height:64px;min-width:96px;font-size:20px} }

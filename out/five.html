@@ -55,7 +55,7 @@ html,body,button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}   /* no double
 html,body{height:100%}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center;
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-.app{width:100%;max-width:480px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.app{width:100%;max-width:max(480px, min(100vw, calc(100svh - 250px), 1000px));padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
 
 .masthead{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:4px}
 .masthead h1{font-family:'Fraunces',serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase}
@@ -433,6 +433,7 @@ body.has-home .masthead h1{font-size:clamp(12px, 4.1vw, 18px)}
 /* bright frame: the gate button matches the shell's buttons */
 .fl-gatebtn{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:15px;letter-spacing:.01em;text-transform:none;min-height:46px;padding:0 28px;box-shadow:0 4px 0 #B07800, 0 8px 16px rgba(0,0,0,.25)}
 .fl-gatebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #B07800}
+@media (min-width:700px) and (min-height:900px){ .fl-kb{max-width:760px;gap:8px} .fl-key{max-width:68px;height:62px;font-size:20px} .fl-key.wide{max-width:104px;font-size:15px} }
 /* ==== GAME STYLES END ==== */
 </style>
 </head>

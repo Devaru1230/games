@@ -55,7 +55,7 @@ html,body,button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}   /* no double
 html,body{height:100%}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center;
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-.app{width:100%;max-width:480px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.app{width:100%;max-width:max(480px, min(100vw, calc(100svh - 250px), 1000px));padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
 
 .masthead{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:4px}
 .masthead h1{font-family:'Fraunces',serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase}
@@ -448,6 +448,7 @@ body.has-home .masthead h1{font-size:clamp(12px, 4.1vw, 18px)}
 .bk-q.now small{color:var(--bk-0)}
 @media (prefers-reduced-motion: reduce){.bk-cell.clearing{animation:none}.bk-cell.bk-land{animation:none}}
 .bk-queue .bk-piece i,.bk-board .bk-piece i{background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 78%, #000) 100%)}
+@media (min-width:700px){ .stage-wrap:has(.bk-wrap){width:min(100%, max(250px, calc(100dvh - 340px)));width:min(100%, max(250px, calc(100svh - 340px)))} }
 /* ==== GAME STYLES END ==== */
 </style>
 </head>

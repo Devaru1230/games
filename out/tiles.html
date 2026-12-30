@@ -55,7 +55,7 @@ html,body,button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}   /* no double
 html,body{height:100%}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center;
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-.app{width:100%;max-width:480px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.app{width:100%;max-width:max(480px, min(100vw, calc(100svh - 250px), 1000px));padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
 
 .masthead{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:4px}
 .masthead h1{font-family:'Fraunces',serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase}
@@ -463,6 +463,7 @@ body.has-home .masthead h1{font-size:clamp(12px, 4.1vw, 18px)}
 #viewPlay:has(.wt-bar) #below{order:1}
 #viewPlay:has(.wt-bar) #controls{order:2}
 #viewPlay:has(.wt-bar) .wt-bar{margin:-4px 0 -2px}
+@media (min-width:700px) and (min-height:900px){ .wt-slot{max-height:76px} .wt-play{height:64px;min-width:96px;font-size:20px} }
 /* ==== GAME STYLES END ==== */
 </style>
 </head>
