@@ -252,7 +252,7 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 #waShare::before{content:"💬 "}
 .big-score{font-weight:800;font-size:56px;line-height:1.05;color:var(--gold);text-shadow:0 3px 0 color-mix(in srgb, var(--gold-deep) 35%, transparent);animation:ulscore .6s cubic-bezier(.2,1.5,.4,1) .15s both}
 @keyframes ulscore{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-#endVeil h2::before{content:"🎉 "}
+#endVeil:not(.lost) h2::before{content:"🎉 "}
 
 /* the level list: chunky tiles, a lock pill on Pro ones */
 .lvl-list{gap:10px}
@@ -949,6 +949,7 @@ UL.end = ({won, title, line}) => {
   const isBest = c.score > 0 && c.score >= best && recs.filter(r=>r.lvl===c.level).length > 1;
   const head = c.daily ? "⭐ "+GAME.name+" Daily #"+c.daily : (GAME.icon||"🎮")+" "+GAME.name+" · "+levelOf(c.level).name;
   c.shareTxt = head+" — "+UL.playerName()+"\n"+(line?line+" · ":"")+"Score "+c.score+(GAME.timer===false?"":" · "+UL.fmtTime(c.sec))+(st.now>=2?" · 🔥 "+st.now+"-day streak":"")+"\n"+(won?"Beat that 😎":"Can you do better?");
+  $("endVeil").classList.toggle("lost", !won);
   $("endTitle").textContent = title || (won ? "Solved" : "Game over");
   $("endScore").textContent = c.score;
   $("endDetail").innerHTML = (line||"")+(isBest ? "<br><b>New personal best.</b>" : "")+(perks.length ? '<span class="ul-perks">'+perks.map(x=>"<i>"+x+"</i>").join("")+'</span>' : "");

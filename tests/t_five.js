@@ -110,8 +110,10 @@ const FREE=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue To
   const lAns = await p.evaluate(()=>GAME.answer());
   const wrong = await p.evaluate(a=>GAME.list(5,"answers").filter(w=>w!==a).slice(0,6), lAns);
   await playIn(p, wrong); await p.waitForTimeout(300);
-  const loss = await p.evaluate(()=>({over:UL.cur.over, title:document.getElementById('endTitle').textContent, score:UL.cur.score, streak:UL.kv("streak",{}), recs:UL.kv("records",[])}));
-  ok("six wrong guesses lose, score 0, and the answer is shown", loss.over && loss.score===0 && loss.title==="The word was "+lAns.toUpperCase(), loss.title);
+  ok("after the sixth wrong guess the board stays in view for a moment (no card yet)", await p.evaluate(()=>!document.getElementById('endVeil').classList.contains('show')));
+  await p.waitForTimeout(1500);
+  const loss = await p.evaluate(()=>({over:UL.cur.over, party:getComputedStyle(document.querySelector('#endVeil h2'),'::before').content, title:document.getElementById('endTitle').textContent, score:UL.cur.score, streak:UL.kv("streak",{}), recs:UL.kv("records",[])}));
+  ok("six wrong guesses lose, score 0, and the answer is shown, with no party emoji", loss.over && loss.score===0 && loss.title==="The word was "+lAns.toUpperCase() && !/🎉/.test(loss.party), loss.title+" "+loss.party);
   ok("a loss sets the streak to 0 and keeps the best", loss.streak.cur===0 && loss.streak.best===5 && loss.recs.some(r=>r.w===0 && r.sc===0));
   await p.click('#endClose').catch(()=>{});
   ok("a missed day quietly shows a streak of 0", await p.evaluate(n=>{ UL.setKv("streak",{cur:6,best:6,last:n-3}); return GAME.streak().cur===0 && GAME.streak().best===6; }, dn));

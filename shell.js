@@ -436,6 +436,7 @@ UL.end = ({won, title, line}) => {
   const isBest = c.score > 0 && c.score >= best && recs.filter(r=>r.lvl===c.level).length > 1;
   const head = c.daily ? "⭐ "+GAME.name+" Daily #"+c.daily : (GAME.icon||"🎮")+" "+GAME.name+" · "+levelOf(c.level).name;
   c.shareTxt = head+" — "+UL.playerName()+"\n"+(line?line+" · ":"")+"Score "+c.score+(GAME.timer===false?"":" · "+UL.fmtTime(c.sec))+(st.now>=2?" · 🔥 "+st.now+"-day streak":"")+"\n"+(won?"Beat that 😎":"Can you do better?");
+  $("endVeil").classList.toggle("lost", !won);
   $("endTitle").textContent = title || (won ? "Solved" : "Game over");
   $("endScore").textContent = c.score;
   $("endDetail").innerHTML = (line||"")+(isBest ? "<br><b>New personal best.</b>" : "")+(perks.length ? '<span class="ul-perks">'+perks.map(x=>"<i>"+x+"</i>").join("")+'</span>' : "");

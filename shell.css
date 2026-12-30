@@ -201,7 +201,7 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 #waShare::before{content:"💬 "}
 .big-score{font-weight:800;font-size:56px;line-height:1.05;color:var(--gold);text-shadow:0 3px 0 color-mix(in srgb, var(--gold-deep) 35%, transparent);animation:ulscore .6s cubic-bezier(.2,1.5,.4,1) .15s both}
 @keyframes ulscore{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-#endVeil h2::before{content:"🎉 "}
+#endVeil:not(.lost) h2::before{content:"🎉 "}
 
 /* the level list: chunky tiles, a lock pill on Pro ones */
 .lvl-list{gap:10px}
