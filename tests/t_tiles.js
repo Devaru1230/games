@@ -237,6 +237,21 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Asha",cr
       ok("360×640, "+id+": board, rack and buttons on one screen, no scrolling", !f.out && !f.scroll && !f.wide && !f.rackOff, "board squares "+f.sq+"px, rack tiles "+f.tile+"px"); }
     await o.c.close(); }
 
+  // ---- everyday words only for the computer and the hints ----
+  { const r = await p.evaluate(()=>{ const rareOk=["ranee","loran","amice","derm","mm","qi"].filter(w=>WT.isWord(w)).every(w=>!WT.commonWord(w));
+      const everyday=["cat","house","jumped","quiz","rain","sails"].every(w=>WT.commonWord(w));
+      let words=0, rare=[], hints=0, hintRare=[];
+      for(const lv of [1,2]) for(let g=0; g<12; g++){ UL.rng.s=4000+g+lv*50; const bag=UL.shuffle(WT.bagOf()), board=new Array(WT.N*WT.N).fill(null), racks=["",""];
+        const draw=k=>{ while(racks[k].length<7 && bag.length) racks[k]+=bag.pop(); }; draw(0); draw(1); let passes=0, turn=0;
+        while(passes<4){ const h=WT.best(board, racks[turn]); if(h){ hints++; h.ev.words.forEach(w=>{ if(!WT.commonWord(w.w)) hintRare.push(w.w); }); }
+          const m=WT.choose(board, racks[turn], lv); if(!m){ passes++; turn=1-turn; continue; } passes=0;
+          for(const t of m.tiles){ board[t.i]=t.ch; racks[turn]=racks[turn].replace(t.ch===t.ch.toLowerCase()?"?":t.ch,""); }
+          m.ev.words.forEach(w=>{ words++; if(!WT.commonWord(w.w)) rare.push(w.w); }); draw(turn); if(!racks[turn].length && !bag.length) break; turn=1-turn; } }
+      return {rareOk, everyday, words, rare:[...new Set(rare)], hints, hintRare:[...new Set(hintRare)]}; });
+    ok("rare dictionary words (RANEE, LORAN, AMICE…) are allowed for players but are not everyday words", r.rareOk && r.everyday);
+    ok("24 computer games, both levels: every word the computer makes is an everyday word", r.words>300 && r.rare.length===0, r.words+" words, rare: "+r.rare.join(" "));
+    ok("hints only ever suggest everyday words", r.hints>300 && r.hintRare.length===0, r.hints+" hints, rare: "+r.hintRare.join(" "));
+  }
   ok("nothing fetched from the network", ext.length===0, ext.join(","));
   ok("no page errors", errs.length===0, errs.join(" | "));
   await b.close();
