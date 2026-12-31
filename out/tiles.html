@@ -55,7 +55,7 @@ html,body,button,.chip,.lvl,.ctrl,.tab{touch-action:manipulation}   /* no double
 html,body{height:100%}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',system-ui,sans-serif;display:flex;justify-content:center;
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-.app{width:100%;max-width:480px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.app{width:100%;max-width:max(480px, min(100vw, calc(100svh - 250px), 1000px));padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
 
 .masthead{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:4px}
 .masthead h1{font-family:'Fraunces',serif;font-weight:700;font-size:18px;letter-spacing:.02em;text-transform:uppercase}
@@ -252,7 +252,7 @@ html,body{background:radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var
 #waShare::before{content:"💬 "}
 .big-score{font-weight:800;font-size:56px;line-height:1.05;color:var(--gold);text-shadow:0 3px 0 color-mix(in srgb, var(--gold-deep) 35%, transparent);animation:ulscore .6s cubic-bezier(.2,1.5,.4,1) .15s both}
 @keyframes ulscore{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-#endVeil h2::before{content:"🎉 "}
+#endVeil:not(.lost) h2::before{content:"🎉 "}
 
 /* the level list: chunky tiles, a lock pill on Pro ones */
 .lvl-list{gap:10px}
@@ -463,6 +463,7 @@ body.has-home .masthead h1{font-size:clamp(12px, 4.1vw, 18px)}
 #viewPlay:has(.wt-bar) #below{order:1}
 #viewPlay:has(.wt-bar) #controls{order:2}
 #viewPlay:has(.wt-bar) .wt-bar{margin:-4px 0 -2px}
+@media (min-width:700px) and (min-height:900px){ .wt-slot{max-height:76px} .wt-play{height:64px;min-width:96px;font-size:20px} }
 /* ==== GAME STYLES END ==== */
 </style>
 </head>
@@ -1010,6 +1011,7 @@ UL.end = ({won, title, line}) => {
   const isBest = c.score > 0 && c.score >= best && recs.filter(r=>r.lvl===c.level).length > 1;
   const head = c.daily ? "⭐ "+GAME.name+" Daily #"+c.daily : (GAME.icon||"🎮")+" "+GAME.name+" · "+levelOf(c.level).name;
   c.shareTxt = head+" — "+UL.playerName()+"\n"+(line?line+" · ":"")+"Score "+c.score+(GAME.timer===false?"":" · "+UL.fmtTime(c.sec))+(st.now>=2?" · 🔥 "+st.now+"-day streak":"")+"\n"+(won?"Beat that 😎":"Can you do better?");
+  $("endVeil").classList.toggle("lost", !won);
   $("endTitle").textContent = title || (won ? "Solved" : "Game over");
   $("endScore").textContent = c.score;
   $("endDetail").innerHTML = (line||"")+(isBest ? "<br><b>New personal best.</b>" : "")+(perks.length ? '<span class="ul-perks">'+perks.map(x=>"<i>"+x+"</i>").join("")+'</span>' : "");

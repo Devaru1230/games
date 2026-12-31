@@ -18,8 +18,8 @@ const GAME = {
   name: "Ad Free Five Letters",
   title: ["FIVE","LETTERS"],
   icon: "🔤",
-  version: "1.1",
-  changelog: [["1.1","Cleaner word lists: rude words and drink, drug and smoking words are no longer used or accepted."],["1.0","First release: a Daily word, practice words, Hard mode, and four and six letter modes."]],
+  version: "1.2",
+  changelog: [["1.2","After a last wrong guess, the board stays in view for a moment so you can see its colours before the answer appears."],["1.1","Cleaner word lists: rude words and drink, drug and smoking words are no longer used or accepted."],["1.0","First release: a Daily word, practice words, Hard mode, and four and six letter modes."]],
   blurb: "Find the hidden word in six tries.",
   timer: false,
   daily: "practice",
@@ -79,6 +79,9 @@ const GAME = {
     st.guesses.forEach((g, r)=>this.paintRow(r, g, this.mark(g, this.answer())));
     this.paintKeys(); this.paintCur(); this.hud();
     this.bind();
+    // closed in the moment between the last guess and the end card: finish the game now
+    const n = st.guesses.length, last = st.guesses[n-1];
+    if(n && (n >= 6 || this.mark(last, this.answer()).every(x=>x === FL_RIGHT))) this.after(n-1, last, this.mark(last, this.answer()));
   },
   serialize(){ const s = this.st; if(!s) return {gate:1}; return {L:s.L, ai:s.ai, guesses:s.guesses.slice(), cur:s.cur, hard:s.hard}; },
   size(){ const stage = document.getElementById("stage"), S = Math.min(stage.clientWidth, stage.clientHeight) || 300, L = this.st.L;
@@ -178,8 +181,9 @@ const GAME = {
       return;
     }
     if(n >= 6){
-      UL.setScore(0); this.recordDaily(false);
-      UL.end({won:false, title:"The word was "+this.answer().toUpperCase(), line:"Not solved this time"});
+      UL.setScore(0); this.recordDaily(false); UL.shake(rowEl); this.busy = true;
+      // let the last row's colours sink in before the card covers the board
+      this.later(()=>{ this.busy = false; UL.end({won:false, title:"The word was "+this.answer().toUpperCase(), line:"Not solved this time"}); }, 1400);
       return;
     }
     if(m.filter(x=>x === FL_RIGHT).length >= 3) UL.praise(mid, 1);

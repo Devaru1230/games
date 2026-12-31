@@ -60,3 +60,4 @@
 .bk-q.now small{color:var(--bk-0)}
 @media (prefers-reduced-motion: reduce){.bk-cell.clearing{animation:none}.bk-cell.bk-land{animation:none}}
 .bk-queue .bk-piece i,.bk-board .bk-piece i{background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 78%, #000) 100%)}
+@media (min-width:700px){ .stage-wrap:has(.bk-wrap){width:min(100%, max(250px, calc(100dvh - 340px)));width:min(100%, max(250px, calc(100svh - 340px)))} }
