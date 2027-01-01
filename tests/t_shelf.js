@@ -155,6 +155,21 @@ const PRO=()=>{ localStorage.setItem("ul_profile",JSON.stringify({name:"Blue Tok
     ok("a fourth hint opens the Pro paywall", h.pro && /0/.test(h.label), h.label);
     await p.click('#proClose');
   }
+  // ---- a hint on a board that can no longer be cleared: it offers to go back the right number of moves ----
+  { const r = await p.evaluate(async()=>{ const toasts=[]; const T=UL.toast; UL.toast=m=>toasts.push(m);
+      for(let g=0; g<40; g++){ UL.start("super",{seed:700+g}); const s=GAME.st; UL.rng.s=91+g;
+        for(let n=0;n<30 && !s.jam;n++){ const mv=[]; s.comps.forEach((A,a)=>A.f.forEach((k,ai)=>{ if(k==null) return; s.comps.forEach((B,bb)=>{ if(bb===a||!B.f.some(x=>x==null)) return; const same=B.f.filter(x=>x===k).length; mv.push([same===2?3:UL.random(),a,ai,bb]); }); }));
+          if(!mv.length) break; mv.sort((x,y)=>y[0]-x[0]); GAME.tryMove(mv[0][1],mv[0][2],mv[0][3],null); }
+        if(s.jam) continue;
+        const h0=s.hints, t=performance.now(); GAME.hint(); const ms=performance.now()-t; const card=document.querySelector('.ss-back');
+        if(!card) continue;
+        const n=+/Undo (\d+)/.exec(card.querySelector('.ss-goback').textContent)[1], undoLen=s.undo.length;
+        card.querySelector('.ss-goback').click(); await new Promise(r=>setTimeout(r,250));
+        const ok=!!(GAME.plan(s.comps,50000)||GAME.solve(s.comps,300000)); UL.toast=T;
+        return {found:true, n, back:undoLen-s.undo.length, solvable:ok, charged:s.hints-h0, undos:s.undos, card:!!document.querySelector('.ss-back'), sel:!!GAME.sel, ms:Math.round(ms)}; }
+      UL.toast=T; return {found:false}; });
+    ok("on a board that can't be cleared, Hint offers 'Undo N'; it goes back exactly N moves to a board that can be cleared and points at the next move", r.found && r.n===r.back && r.solvable && r.charged===1 && !r.card && r.sel && r.ms<3000, JSON.stringify(r));
+  }
   // hints and undo cost points
   { const s = await p.evaluate(async()=>{ UL.start("corner",{seed:31}); UL.cur.sec=500; GAME.hint(); const pl=GAME.plan(GAME.st.comps,20000); GAME.tryMove(pl[0][0],pl[0][1],pl[0][2],null); GAME.undo();
       for(const [a,ai,b] of GAME.plan(GAME.st.comps,20000)) GAME.tryMove(a,ai,b,null); await new Promise(r=>setTimeout(r,900));

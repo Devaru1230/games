@@ -27,8 +27,8 @@ const GAME = {
   name: "Ad Free Shelf Sort",
   title: ["SHELF","SORT"],
   icon: "🛒",
-  version: "1.0",
-  changelog: [["1.0","First release: sort the goods into threes, four shop sizes, a Daily, free undo and 3 hints a game."]],
+  version: "1.1",
+  changelog: [["1.1","Hints answer within a second, and when the shelves can no longer be cleared the hint shows how many moves to go back, with a one-tap Undo."],["1.0","First release: sort the goods into threes, four shop sizes, a Daily, free undo and 3 hints a game."]],
   blurb: "Group three of a kind on a shelf to clear it.",
   timer: true,
   daily: "market",
@@ -71,7 +71,7 @@ const GAME = {
   clone(comps){ return comps.map(c=>({f:c.f.slice(), b:c.b.map(r=>r.slice())})); },
 
   /* best-first planner: looks for a short way to clear everything (used for the hint and to measure par). Falls back to the depth-first solver */
-  plan(comps, budget, W = 1.6){
+  plan(comps, budget, W = 1.6, until = 0){
     const n = comps.length, key = s => s.map(c=>c.f.map(x=>x == null ? "" : x).sort().join(".") + "/" + c.b.map(r=>r.join(",")).join(";")).sort().join("|");
     const left = s => s.reduce((a, c)=>a + c.f.filter(x=>x != null).length + c.b.length*3, 0);
     const score = s =>{ let h = left(s); for(const c of s){ const cnt = {}; c.f.forEach(x=>{ if(x != null) cnt[x] = (cnt[x] || 0) + 1; }); for(const k in cnt) if(cnt[k] === 2) h -= 0.8; } return h; };
@@ -79,6 +79,7 @@ const GAME = {
       pop = () =>{ const top = heap[0], last = heap.pop(); if(heap.length){ let i = 0; for(;;){ let c = 2*i + 1; if(c >= heap.length) break; if(c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if(heap[c].f >= last.f) break; heap[i] = heap[c]; i = c; } heap[i] = last; } return top; };
     const seen = new Map(); push({s:this.clone(comps), g:0, f:score(comps)*W, path:null}); let nodes = 0;
     while(heap.length && nodes++ < budget){
+      if(until && !(nodes & 63) && performance.now() > until) return null;
       const e = pop(); if(this.won(e.s)){ const out = []; for(let p = e.path; p; p = p.prev) out.push(p.m); return out.reverse(); }
       for(let a = 0; a < n; a++){ const A = e.s[a], done = new Set();
         A.f.forEach((t, ai)=>{ if(t == null || done.has(t)) return; done.add(t); let emptyTried = false;
@@ -91,7 +92,7 @@ const GAME = {
     return null;
   },
   /* depth-first solver: returns the list of moves [a, ai, b] that clears every shelf, or null */
-  solve(comps, budget){
+  solve(comps, budget, until = 0){
     const n = comps.length, seen = new Set(); let nodes = 0;
     const key = s => s.map(c=>c.f.map(x=>x == null ? "" : x).sort().join(".") + "/" + c.b.map(r=>r.join(",")).join(";")).sort().join("|");
     const kids = s =>{
@@ -117,7 +118,7 @@ const GAME = {
       const ns = this.clone(top.s); this.apply(ns, a, ai, b);
       if(this.won(ns)) return stack.slice(1).map(f=>f.m).concat([[a, ai, b]]);
       const k = key(ns); if(seen.has(k)) continue; seen.add(k);
-      if(++nodes > budget) return null;
+      if(++nodes > budget || (until && !(nodes & 127) && performance.now() > until)) return null;
       stack.push({s:ns, mv:kids(ns), i:0, m:[a, ai, b]});
     }
     return null;
@@ -145,7 +146,7 @@ const GAME = {
 
   /* ---------- the game ---------- */
   start({level, restore}){
-    this.timers.forEach(clearTimeout); this.timers = []; this.lvl = level; this.sel = null; this.busy = false; this.drag = null;
+    this.timers.forEach(clearTimeout); this.timers = []; this.backEl = null; this.lvl = level; this.sel = null; this.busy = false; this.drag = null;
     let st = restore ? JSON.parse(JSON.stringify(restore)) : null;
     if(!st || !st.comps){ const m = this.make(level); st = {comps:m.comps, total:m.comps.reduce((a, c)=>a + c.f.filter(x=>x != null).length + c.b.length*3, 0)/3, cleared:0, moves:0, undos:0, hints:0, undo:[], combo:0, best:0, jam:false}; }
     this.st = st;
@@ -265,9 +266,10 @@ const GAME = {
     if(this.locked()) return;
     const s = this.st;
     if(!UL.isPro() && s.hints >= this.FREE_HINTS){ UL.requirePro("Free games include " + this.FREE_HINTS + " hints. Pro is unlimited."); return; }
-    const k = JSON.stringify(s.comps);
-    let sol = this.planned && this.planned.k === k ? this.planned.moves : (this.plan(s.comps, 2500) || this.solve(s.comps, 40000));
-    if(!sol || !sol.length){ UL.toast("No way out from here. Try Undo."); return; }
+    const k = JSON.stringify(s.comps), t0 = performance.now();
+    // a quick look for a clean plan (never more than about a second, even on a slow phone)
+    let sol = this.planned && this.planned.k === k ? this.planned.moves : (this.plan(s.comps, 1e9, 1.6, t0 + 450) || this.solve(s.comps, 1e9, t0 + 900));
+    if(!sol || !sol.length) return this.wayBack();
     s.hints++; const [a, ai, b] = sol[0];
     // remember the rest of the plan, so following the hint keeps the next hint instant
     const nx = this.clone(s.comps); this.apply(nx, a, ai, b); this.planned = {k:JSON.stringify(nx), moves:sol.slice(1)};
@@ -277,6 +279,27 @@ const GAME = {
     this.later(()=>{ from.classList.remove("ss-hint"); to.classList.remove("ss-hint"); }, 1600);
     UL.buzz("tap"); this.hud(); UL.save();
   },
+  /* no way forward from here: find how many moves back the board could still be cleared, and offer to go there */
+  wayBack(){
+    const s = this.st, t0 = performance.now(); let back = 0;
+    for(let n = 1; n <= Math.min(s.undo.length, 15) && performance.now() - t0 < 1500; n++){
+      const comps = JSON.parse(s.undo[s.undo.length - n]).comps;
+      if(this.plan(comps, 1e9, 1.6, performance.now() + 120) || this.solve(comps, 1e9, performance.now() + 120)){ back = n; break; } }
+    if(!back){ UL.toast(s.undo.length ? "No clear way out found. Try a few Undos." : "No clear way out found."); UL.buzz("err"); return; }
+    s.hints++; this.hud(); UL.buzz("err");
+    const el = this.backEl || (this.backEl = document.createElement("div")); el.className = "ss-jam show ss-back";
+    el.innerHTML = '<div class="ss-jamcard"><p class="ss-jamt">Stuck ahead</p><p class="ss-jams">From here the shelves can’t all be cleared. Going back ' + back + ' move' + (back > 1 ? 's' : '') + ' puts you on track.</p><div class="ss-jamrow"><button class="btn ss-goback">Undo ' + back + '</button><button class="btn ghost ss-keep">Keep playing</button></div></div>';
+    if(!el.parentNode) this.wrap.appendChild(el);
+    el.querySelector(".ss-goback").onclick = ()=>{ el.remove(); for(let n = 0; n < back; n++){ const q = JSON.parse(s.undo.pop()); Object.assign(s, q); } s.undos++; s.jam = false; this.sel = null; this.planned = null;
+      UL.sfx("tap"); this.paint(); UL.save(); this.later(()=>this.showPlan(), 150); };
+    el.querySelector(".ss-keep").onclick = ()=>el.remove();
+    UL.save();
+  },
+  /* after going back: point at the next move of the plan, without charging another hint */
+  showPlan(){ const s = this.st, sol = this.plan(s.comps, 1e9, 1.6, performance.now() + 450) || this.solve(s.comps, 1e9, performance.now() + 900); if(!sol || !sol.length) return;
+    const [a, ai, b] = sol[0], nx = this.clone(s.comps); this.apply(nx, a, ai, b); this.planned = {k:JSON.stringify(nx), moves:sol.slice(1)};
+    this.sel = {c:a, j:ai}; this.paintSel(); const from = this.shelfEls[a].querySelectorAll(".ss-slot")[ai], to = this.shelfEls[b];
+    from.classList.add("ss-hint"); to.classList.add("ss-hint"); this.later(()=>{ from.classList.remove("ss-hint"); to.classList.remove("ss-hint"); }, 1600); },
   giveUp(){
     const s = this.st; if(UL.paused() || this.busy) return;
     this.busy = true; s.jam = false; UL.setScore(this.score()); this.paint();
