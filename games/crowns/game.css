@@ -1,0 +1,23 @@
+/* Ad Free Crowns. Our own palette: soft jewel pastels for the areas, a deep plum frame, gold crowns.
+   Thick dark borders outline each area, so the shape is always clear without relying on colour. */
+.cr-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.cr-board{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  --cr-edge:#2B1D3F; --cr-gold:#FFC93C; --cr-gold-lo:#D9920B;
+  box-shadow:0 0 0 3px var(--cr-edge), 0 10px 24px rgba(30,10,50,.3)}
+.cr-cell{position:relative;background:var(--a);box-shadow:inset 0 0 0 .5px rgba(43,29,63,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cr-cell::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,0) 50%, rgba(0,0,0,.06));pointer-events:none}
+.cr-cell.cr-dot::before{background:linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,0) 50%, rgba(0,0,0,.06)), radial-gradient(circle, rgba(255,255,255,.38) 1.3px, transparent 1.6px) 0 0 / 9px 9px}
+.cr-cell.cr-bt{border-top:3px solid var(--cr-edge)} .cr-cell.cr-bb{border-bottom:3px solid var(--cr-edge)}
+.cr-cell.cr-bl{border-left:3px solid var(--cr-edge)} .cr-cell.cr-br{border-right:3px solid var(--cr-edge)}
+.cr-cell.cr-x::after{content:"✕";font:700 calc(min(6vw, 30px)) / 1 'Inter',sans-serif;color:rgba(43,29,63,.62);pointer-events:none}
+.cr-crown{width:72%;height:72%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3));pointer-events:none}
+.cr-crown path{fill:var(--cr-gold);stroke:#4A2E05;stroke-width:1.5;stroke-linejoin:round}
+.cr-crown rect{fill:var(--cr-gold-lo);stroke:#4A2E05;stroke-width:1.2} .cr-crown .cr-gem{fill:#E5484D}
+.cr-cell.cr-bad{background:repeating-linear-gradient(45deg, var(--a) 0 6px, rgba(150,10,35,.42) 6px 10px)}
+.cr-cell.cr-bad .cr-crown path{fill:#FF5E57;stroke:#5C0716}
+@keyframes cr-hintk{0%,100%{box-shadow:inset 0 0 0 0 transparent}40%{box-shadow:inset 0 0 0 4px #fff, 0 0 18px #fff}}
+.cr-cell.cr-hint{animation:cr-hintk .9s ease-out 2;z-index:1}
+@keyframes cr-donek{0%{filter:brightness(1)}40%{filter:brightness(1.18) saturate(1.2)}100%{filter:brightness(1)}}
+.cr-board.cr-done{animation:cr-donek .7s ease-out}
+@media (prefers-reduced-motion: reduce){ .cr-cell.cr-hint,.cr-board.cr-done{animation:none} }
